@@ -19,7 +19,10 @@ This repository is strictly decoupled from runtime and evaluation repos. Do **no
 
 - `bedrock-forge-2` at `5626936`
 - `mule-protocol` at `421fa16`
-- `qwen-forge-v1` text GGUF locked on `mesh_mirror` (`1.0`, `forced=0.0`)
+- `qwen-forge-v1` text GGUF: `sb.mesh_mirror` (`1.0`, `forced=0.0`), `sb.compile_geo_archetype` (`1.0`, `forced=0.0`), `sb.compile_geo` (**`1.0` (`12/12`, post-prompt-fix 12:03 PM run)**).
+
+> [!NOTE]
+> **Telemetry Isolation Finding (19:26–19:30):** Earlier `LFM2-8B-A1B` Gauntlet sweeps invoked `mule_protocol.gauntlet_bench` without an isolated DB, which logged `LFM2` rows under `local_qwen / q1_adapter`. That was a telemetry leak from `moe-lab`, not a `qwen-forge-v1` regression. All future `moe-lab` sweeps must isolate `FORGE_BUS_DB` and `--db` to `benchmarks/moe_lab_telemetry.db`.
 
 ## Measured Results Summary (RTX 5070)
 
@@ -27,7 +30,7 @@ This repository is strictly decoupled from runtime and evaluation repos. Do **no
 
 | Model / Quant | `sb.mesh_mirror` | `sb.compile_geo_archetype` | `sb.compile_geo` | Peak VRAM (MiB) | Source |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **`qwen-forge-v1` (live)** | `1.0` (`forced=0.0`) | `1.0` (`forced=0.0`) | `0.0` (`forced=0.2444`) | `-` | [`benchmarks/baseline_q4_km_20261217.json`](benchmarks/baseline_q4_km_20261217.json) |
+| **`qwen-forge-v1` (live)** | `1.0` (`forced=0.0`) | `1.0` (`forced=0.0`) | **`1.0`** (`12/12`, 12:03 PM) | `-` | [`benchmarks/baseline_q4_km_20261217.json`](benchmarks/baseline_q4_km_20261217.json) |
 | **Granite 4.0 Tiny (`Q4_K_M`)** | `0.0` (`CONTRACT`) | `0.8333` (`CONTRACT`) | `0.0` (`CONTRACT`) | `8168` | [`benchmarks/baseline_q4_km_20261217.json`](benchmarks/baseline_q4_km_20261217.json) |
 | **Ornith 1.5 9B (`Q4_K_M`)** | `0.0` (`EXTRA_TEXT`) | `0.0` (`NO_JSON`) | `0.0` (`NO_JSON`) | `9269` | [`benchmarks/baseline_q4_km_20261217.json`](benchmarks/baseline_q4_km_20261217.json) |
 | **OLMoE-1B-7B (`Q4_K_M`)** | `0.0` (`CONTRACT`) | `0.0833` (`CONTRACT`) | `0.0` (`CONTRACT`) | `6869` | [`benchmarks/moe_round2_q4_km_20261217.json`](benchmarks/moe_round2_q4_km_20261217.json) |
