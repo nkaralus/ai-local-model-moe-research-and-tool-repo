@@ -1,0 +1,128 @@
+{
+  "imatrix_path": "C:\\Users\\Nkara\\models\\moe-lab\\quants\\lfm2-8b-a1b.imatrix",
+  "total_tensors": 154,
+  "top_10_hottest": [
+    {
+      "tensor": "blk.22.ffn_gate_inp.weight",
+      "layer": 22,
+      "role": "ffn_gate_inp",
+      "mean_importance": 7394.048613824343
+    },
+    {
+      "tensor": "blk.23.ffn_gate_inp.weight",
+      "layer": 23,
+      "role": "ffn_gate_inp",
+      "mean_importance": 6864.022402076023
+    },
+    {
+      "tensor": "blk.21.ffn_gate_inp.weight",
+      "layer": 21,
+      "role": "ffn_gate_inp",
+      "mean_importance": 6174.027233362198
+    },
+    {
+      "tensor": "blk.20.ffn_gate_inp.weight",
+      "layer": 20,
+      "role": "ffn_gate_inp",
+      "mean_importance": 5023.338808059692
+    },
+    {
+      "tensor": "blk.19.ffn_gate_inp.weight",
+      "layer": 19,
+      "role": "ffn_gate_inp",
+      "mean_importance": 4191.330897480249
+    },
+    {
+      "tensor": "blk.18.ffn_gate_inp.weight",
+      "layer": 18,
+      "role": "ffn_gate_inp",
+      "mean_importance": 3411.5201099961996
+    },
+    {
+      "tensor": "blk.17.ffn_gate_inp.weight",
+      "layer": 17,
+      "role": "ffn_gate_inp",
+      "mean_importance": 2519.146688014269
+    },
+    {
+      "tensor": "blk.16.ffn_gate_inp.weight",
+      "layer": 16,
+      "role": "ffn_gate_inp",
+      "mean_importance": 2146.1220256239176
+    },
+    {
+      "tensor": "blk.20.shortconv.in_proj.weight",
+      "layer": 20,
+      "role": "attn/conv/ssm",
+      "mean_importance": 2088.6305780410767
+    },
+    {
+      "tensor": "blk.22.shortconv.in_proj.weight",
+      "layer": 22,
+      "role": "attn/conv/ssm",
+      "mean_importance": 2038.6650306880474
+    }
+  ],
+  "bottom_10_coldest": [
+    {
+      "tensor": "blk.1.ffn_down.weight",
+      "layer": 1,
+      "role": "norm/embd",
+      "mean_importance": 0.13389243049979477
+    },
+    {
+      "tensor": "blk.2.ffn_down_exps.weight",
+      "layer": 2,
+      "role": "ffn_exps",
+      "mean_importance": 0.18542789283430597
+    },
+    {
+      "tensor": "blk.3.ffn_down_exps.weight",
+      "layer": 3,
+      "role": "ffn_exps",
+      "mean_importance": 0.19670781630364736
+    },
+    {
+      "tensor": "blk.3.shortconv.out_proj.weight",
+      "layer": 3,
+      "role": "attn/conv/ssm",
+      "mean_importance": 0.20346877741792468
+    },
+    {
+      "tensor": "blk.4.ffn_down_exps.weight",
+      "layer": 4,
+      "role": "ffn_exps",
+      "mean_importance": 0.20619469744864155
+    },
+    {
+      "tensor": "blk.4.shortconv.out_proj.weight",
+      "layer": 4,
+      "role": "attn/conv/ssm",
+      "mean_importance": 0.27392201288284923
+    },
+    {
+      "tensor": "blk.1.shortconv.out_proj.weight",
+      "layer": 1,
+      "role": "attn/conv/ssm",
+      "mean_importance": 0.3713011348299915
+    },
+    {
+      "tensor": "blk.0.ffn_down.weight",
+      "layer": 0,
+      "role": "norm/embd",
+      "mean_importance": 0.41976586881979266
+    },
+    {
+      "tensor": "blk.5.shortconv.out_proj.weight",
+      "layer": 5,
+      "role": "attn/conv/ssm",
+      "mean_importance": 0.46954859235142976
+    },
+    {
+      "tensor": "blk.7.ffn_down_exps.weight",
+      "layer": 7,
+      "role": "ffn_exps",
+      "mean_importance": 0.565472940401053
+    }
+  ]
+}
