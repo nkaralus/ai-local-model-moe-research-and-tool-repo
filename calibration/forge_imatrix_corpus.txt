@@ -1,0 +1,4284 @@
+### FILE: build_blueprints.py
+#!/usr/bin/env python3
+"""Validate blueprints/*.json and compile them into pack_BP/scripts/generated/blueprints.js.
+
+Bedrock scripts cannot read JSON files at runtime, so the JSON blueprints are the
+source of truth and this tool emits an importable ES module from them.
+
+Usage:
+  python3 tools/build_blueprints.py          # validate + write generated module
+  python3 tools/build_blueprints.py --check  # validate + fail if generated module is stale
+"""
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+SRC = ROOT / "blueprints"
+OUT = ROOT / "pack_BP" / "scripts" / "generated" / "blueprints.js"
+NAMES = ["home_base", "farmer_plot", "item_categories", "worker_contracts", "bank", "field_manual", "metallurgy", "spelunking", "trains", "living", "builder", "caravan", "pets", "forestry", "slopes", "wants", "horns", "companions", "wands", "tavern_crew", "production", "civic_roles", "street_roles", "town_hall", "stables", "classes", "job_books", "airship", "adventurers", "combat_music", "dungeons", "post_box", "neural", "vault", "sieges", "creeper_ward", "firearms", "tools_travel"]
+
+
+class SchemaError(Exception):
+    pass
+
+
+def req(cond, msg):
+    if not cond:
+        raise SchemaError(msg)
+
+
+def is_num(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool)
+
+
+def is_id(s):
+    return isinstance(s, str) and ":" in s and s == s.lower() and " " not in s
+
+
+def id_list(v, where):
+    req(isinstance(v, list) and v and all(is_id(x) for x in v), f"{where}: must be a non-empty list of namespaced ids")
+
+
+def check_home(d):
+    w, l = d["dimensions"]["width"], d["dimensions"]["length"]
+    req((w, l) == (12, 12), "home_base: dimensions must be 12x12")
+    id_list(d["pad"]["blocks"], "home_base.pad.blocks")
+    a = d["anchor"]
+    id_list(a["blocks"], "home_base.anchor.blocks")
+    req(a["count"] == 1, "home_base.anchor.count must be 1")
+    cells = a["allowed_cells"]
+    req(cells and all(isinstance(c, list) and len(c) == 2 and 0 <= c[0] < w and 0 <= c[1] < l for c in cells),
+        "home_base.anchor.allowed_cells must be [w,l] pairs inside the pad")
+    req(isinstance(d["bounding_box"]["height"], int) and d["bounding_box"]["height"] > 0, "home_base.bounding_box.height > 0")
+
+
+def check_farm(d):
+    id_list(d["composter_blocks"], "farmer_plot.composter_blocks")
+    id_list(d["water_blocks"], "farmer_plot.water_blocks")
+    req(is_id(d["farmland"]), "farmer_plot.farmland")
+    req(isinstance(d["radius"], int) and 1 <= d["radius"] <= 8, "farmer_plot.radius must be 1..8")
+    req(isinstance(d["y_below"], int) and isinstance(d["y_above"], int) and 0 <= d["y_below"] <= 4 and 0 <= d["y_above"] <= 4,
+        "farmer_plot.y_below / y_above must be 0..4")
+    side = 2 * d["radius"] + 1
+    req(isinstance(d["min_hydrated_farmland"], int) and 1 <= d["min_hydrated_farmland"] < side * side,
+        "farmer_plot.min_hydrated_farmland must fit inside the radius")
+    req(isinstance(d["min_water"], int) and d["min_water"] >= 1, "farmer_plot.min_water must be >= 1")
+    req(d["hydration_range"] == 4, "farmer_plot.hydration_range must be 4 (vanilla farmland rule)")
+    req(d["depot_tag"] == d["depot_tag"].upper(), "farmer_plot.depot_tag must be uppercase")
+    for name in ("depot_chest", "composter"):
+        f = d["legacy_fixtures"][name]
+        req(all(isinstance(f[k], int) for k in ("w", "l", "dy")), f"farmer_plot.legacy_fixtures.{name}")
+    soil = d["legacy_fixtures"]["soil"]
+    req(soil["columns"] == [1, 2] and soil["length"] == 8, "farmer_plot.legacy_fixtures.soil must match the v1 WDDW x 8 plot")
+    c = d["crop"]
+    req(is_id(c["block"]) and is_id(c["seed"]), "farmer_plot.crop block/seed")
+    req(c["mature_value"] == 7 and c["replant_value"] == 0, "farmer_plot.crop growth 7 -> 0")
+    for y in c["yield"]:
+        req(is_id(y["item"]) and 0 <= y["min"] <= y["max"], f"farmer_plot.crop.yield bad entry {y}")
+
+
+def check_categories(d):
+    cats = d["categories"]
+    required = {"WOOD", "STONE", "ORGANIC", "DROPS", "CRAFT"}
+    req(set(cats) == required, f"item_categories.categories must be exactly {sorted(required)}")
+    req(sorted(d["order"]) == sorted(required), "item_categories.order must list every category once")
+    req(d["fallback"] == "OVERFLOW", "item_categories.fallback must be OVERFLOW")
+    req(d["intake_tag"] == "DROP", "item_categories.intake_tag must be DROP")
+    id_list(d["hub_blocks"], "item_categories.hub_blocks")
+    seen = {}
+    for name, c in cats.items():
+        for key in ("tokens", "exact"):
+            vals = c[key]
+            req(isinstance(vals, list) and all(isinstance(t, str) and t == t.lower() and ":" not in t for t in vals),
+                f"item_categories.{name}.{key} must be lowercase names without namespace")
+        for t in c["exact"]:
+            req(t not in seen, f"item_categories: exact '{t}' in both {seen.get(t)} and {name}")
+            seen[t] = name
+
+
+def check_contracts(d):
+    req(d["day_ticks"] == 24000, "worker_contracts.day_ticks must be 24000")
+    wage = d["wage"]
+    req(wage["daily_wage_copper"] == 16, "worker_contracts: 1 day = 16 copper")
+    req(wage["coin_values_copper"] == {"custom:coin_copper": 1, "custom:coin_silver": 16},
+        "worker_contracts: copper=1, silver=16 (matches banker consolidation)")
+    t = d["ticking"]
+    req(1 <= t["max_areas"] <= 10, "worker_contracts.ticking.max_areas must be 1..10 (Bedrock world limit)")
+    req(0 <= t["radius_chunks"] <= 4, "worker_contracts.ticking.radius_chunks must be 0..4")
+    req(isinstance(d["extraction_check_ticks"], int) and d["extraction_check_ticks"] % 100 == 0,
+        "worker_contracts.extraction_check_ticks must be a multiple of the 100-tick worker interval")
+    expected = {"farmer", "blacksmith", "baker", "lumberjack", "quarryman", "guard", "builder"}
+    req(expected <= set(d["workers"]), f"worker_contracts.workers must include {sorted(expected)}")
+    regs = [w["registry"] for w in d["workers"].values()]
+    req(len(set(regs)) == len(regs), "worker_contracts: every worker type its own registry")
+    for name, w in d["workers"].items():
+        req(w["kind"] in ("producer", "converter", "guard", "builder", "civic"), f"{name}.kind")
+        req(name in expected or w["kind"] == "civic", f"{name}: extra worker types must be civic")
+        if w["kind"] == "civic":
+            req(isinstance(w.get("sign_tag"), str) and re.fullmatch(r"[A-Z]+", w["sign_tag"]), f"{name}.sign_tag: one upper-case word")
+            id_list(w["workstation"], f"{name}.workstation")
+            req(isinstance(w.get("workstation_name"), str) and w["workstation_name"], f"{name}.workstation_name")
+            req(w.get("bin_tag") is None or (isinstance(w["bin_tag"], str) and w["bin_tag"] == w["bin_tag"].upper()), f"{name}.bin_tag uppercase")
+            req(w.get("aliases") is None or (isinstance(w["aliases"], list) and all(isinstance(a, str) and re.fullmatch(r"[A-Z]+", a) for a in w["aliases"])), f"{name}.aliases: upper-case words")
+            req(w.get("max") is None or (isinstance(w["max"], int) and not isinstance(w["max"], bool) and w["max"] >= 1), f"{name}.max >= 1")
+        req(isinstance(w["registry"], str) and w["registry"], f"{name}.registry")
+        if w["kind"] == "producer":
+            for y in w["daily_yield"]:
+                req(is_id(y["item"]) and isinstance(y["amount"], int) and y["amount"] > 0, f"{name}.daily_yield {y}")
+        else:
+            req("daily_yield" not in w, f"{name}: converters have no offline yield")
+    for name in ("lumberjack", "quarryman"):
+        w = d["workers"][name]
+        id_list(w["workstation"], f"{name}.workstation")
+        req(w["bin_tag"] == w["bin_tag"].upper(), f"{name}.bin_tag must be uppercase")
+        req(w["daily_tool_wear"] > 0, f"{name}.daily_tool_wear")
+        checks_per_day = d["day_ticks"] // d["extraction_check_ticks"]
+        req(w["daily_tool_wear"] == checks_per_day, f"{name}.daily_tool_wear must equal live checks/day ({checks_per_day})")
+        life = w.get("tool_lifetime_days", {})
+        req(all(is_id(k) and k.endswith(w["tool_suffix"]) and is_num(v) and v > 0 for k, v in life.items()),
+            f"{name}.tool_lifetime_days must map {w['tool_suffix']} ids to positive day counts")
+    for name in ("blacksmith", "baker"):
+        id_list(d["workers"][name]["workstation"], f"{name}.workstation")
+    g = d["workers"]["guard"]
+    req(g["kind"] == "guard", "guard.kind must be 'guard'")
+    id_list(g["workstation"], "guard.workstation")
+    req(g["bin_tag"] == g["bin_tag"].upper(), "guard.bin_tag must be uppercase")
+    req(isinstance(g["patrol_radius"], int) and 4 <= g["patrol_radius"] <= 32, "guard.patrol_radius must be 4..32")
+    req(0 < g["renew_below_days"] < 1, "guard.renew_below_days must be between 0 and 1")
+    req(isinstance(g["tick_interval"], int) and 10 <= g["tick_interval"] <= 100, "guard.tick_interval must be 10..100 ticks")
+    req(0 < g["melee_reach"] <= 4 and 0 < g["step_blocks"] <= 8, "guard.melee_reach 0..4, step_blocks 0..8")
+    id_list(g["targets"], "guard.targets")
+    req(g["swords"] and all(is_id(k) and k.endswith("_sword") and is_num(v) and v > 0 for k, v in g["swords"].items()),
+        "guard.swords must map *_sword ids to positive damage")
+    id_list(g["bows"], "guard.bows")
+    req(isinstance(g["bow_damage"], int) and g["bow_damage"] > 0 and is_id(g["arrow"]), "guard.bow_damage / arrow")
+    pt = g["patrol"]
+    gi = lambda v: isinstance(v, int) and not isinstance(v, bool)
+    req(gi(pt["scan_radius"]) and 4 <= pt["scan_radius"] <= 48, "guard.patrol.scan_radius must be 4..48")
+    req(gi(pt["scan_y_below"]) and 0 <= pt["scan_y_below"] <= 32 and gi(pt["scan_y_above"]) and 0 <= pt["scan_y_above"] <= 64,
+        "guard.patrol.scan_y_below 0..32, scan_y_above 0..64")
+    req(gi(pt["max_posts"]) and 1 <= pt["max_posts"] <= 9, "guard.patrol.max_posts must be 1..9")
+    req(gi(pt["pause_ticks"]) and 0 <= pt["pause_ticks"] <= 1200, "guard.patrol.pause_ticks must be 0..1200")
+    req(gi(pt["scan_columns_per_run"]) and pt["scan_columns_per_run"] >= 1, "guard.patrol.scan_columns_per_run >= 1")
+    req(is_num(pt["rescan_seconds"]) and pt["rescan_seconds"] >= 5, "guard.patrol.rescan_seconds >= 5")
+    req(is_num(pt["speed"]) and 0 < pt["speed"] <= 1, "guard.patrol.speed must be 0..1 blocks/tick")
+    req(gi(pt["engaged_grace_ticks"]) and pt["engaged_grace_ticks"] >= 0 and gi(pt["leash_margin"]) and pt["leash_margin"] >= 0, "guard.patrol grace / leash")
+    req(is_id(pt["armor_stand"]) and isinstance(pt["status_walk"], str) and isinstance(pt["status_watch"], str), "guard.patrol.armor_stand / status lines")
+    wt = g["watchtower"]
+    req(gi(wt["min_elevation"]) and wt["min_elevation"] >= 1, "guard.watchtower.min_elevation >= 1")
+    req(isinstance(wt["ground_sample_radii"], list) and len(wt["ground_sample_radii"]) >= 1 and all(gi(r) and 2 <= r <= 24 for r in wt["ground_sample_radii"]),
+        "guard.watchtower.ground_sample_radii: 2..24")
+    req(gi(wt["ground_samples_per_ring"]) and wt["ground_samples_per_ring"] >= 4 and gi(wt["ground_scan_depth"]) and wt["ground_scan_depth"] >= wt["min_elevation"],
+        "guard.watchtower.ground_samples_per_ring >= 4, ground_scan_depth >= min_elevation")
+    req(gi(wt["acquire_radius"]) and g["patrol_radius"] < wt["acquire_radius"] <= 64, "guard.watchtower.acquire_radius must exceed patrol_radius (max 64)")
+    req(is_num(wt["fire_rate_bonus"]) and 0 <= wt["fire_rate_bonus"] < 1, "guard.watchtower.fire_rate_bonus must be 0..1")
+    req(isinstance(wt["indicator"], str) and is_num(wt["indicator_seconds"]) and wt["indicator_seconds"] > 0, "guard.watchtower.indicator")
+    # the builder shares the lumberjack's stonecutter; its blueprint sign tells the two apart
+    bd = d["workers"]["builder"]
+    req(bd["kind"] == "builder" and bd["registry"] == "builders" and bd["bin_tag"] == "BUILDER", "builder: kind builder, registry builders, bin_tag BUILDER")
+    id_list(bd["workstation"], "builder.workstation")
+    req(all(b in d["workers"]["lumberjack"]["workstation"] for b in bd["workstation"]),
+        "builder.workstation must be the lumberjack's (told apart by the blueprint sign)")
+    stations = [b for w in d["workers"].values() if w["kind"] not in ("builder", "civic") for b in w.get("workstation", [])]
+    req(len(stations) == len(set(stations)), "worker_contracts: a block can be the workstation of only one worker type")
+    i = d["interaction"]
+    req(isinstance(i["cooldown_ticks"], int) and 1 <= i["cooldown_ticks"] <= 40, "interaction.cooldown_ticks must be 1..40")
+    names = d["worker_names"]
+    req(len(names) >= 16 and len(set(names)) == len(names), "worker_names: at least 16 unique names")
+    req(all(isinstance(n, str) and n.replace(" ", "").isalnum() for n in names),
+        "worker_names must be letters/digits/spaces (Phase 4 @Name targeting)")
+    lj = d["workers"]["lumberjack"]
+    req(all(is_id(v) for v in lj["species"].values()), "lumberjack.species values must be ids")
+    lji = lambda v: isinstance(v, int) and not isinstance(v, bool)
+    req(lji(lj["radius"]) and lj["radius"] >= 4 and lji(lj["fallback_radius"]) and lj["radius"] <= lj["fallback_radius"] <= 48,
+        "lumberjack: 4 <= radius <= fallback_radius <= 48")
+    req(lji(lj["y_below"]) and 0 <= lj["y_below"] <= 16 and lji(lj["y_above"]) and 0 <= lj["y_above"] <= 32, "lumberjack.y_below 0..16, y_above 0..32")
+    req(lji(lj["idle_checks"]) and lj["idle_checks"] >= 0, "lumberjack.idle_checks >= 0")
+    req(isinstance(lj["require_leaves"], bool), "lumberjack.require_leaves must be a boolean")
+    req(isinstance(lj["two_by_two"], list) and all(s in lj["species"] for s in lj["two_by_two"]), "lumberjack.two_by_two must list species")
+    q = d["workers"]["quarryman"]
+    req(all(is_id(r["item"]) and r["weight"] > 0 and 0 < r["min"] <= r["max"] for r in q["rolls"]), "quarryman.rolls")
+    k = d["containers"]
+    req(isinstance(k["search_radius"], int) and 1 <= k["search_radius"] <= 12, "containers.search_radius must be 1..12")
+    req(isinstance(k["y_below"], int) and isinstance(k["y_above"], int) and k["y_below"] >= 0 and k["y_above"] >= 0,
+        "containers.y_below / y_above must be >= 0")
+    req(isinstance(k["single_container_fallback"], bool), "containers.single_container_fallback must be true/false")
+    up = lambda s: isinstance(s, str) and s == s.upper() and s.strip() == s and s
+    aliases = d["signs"]["aliases"]
+    req(all(up(a) and isinstance(ts, list) and ts and all(up(t) for t in ts) for a, ts in aliases.items()),
+        "signs.aliases must map a trimmed UPPERCASE word to a non-empty list of UPPERCASE tags")
+    words = d["signs"]["words"]
+    req(all(up(t) and isinstance(w, str) and w == w.lower().strip() and w for t, w in words.items()),
+        "signs.words must map UPPERCASE tags to trimmed lowercase words")
+    for role in ("INPUT", "OUTPUT", "PANTRY", "DEPOT", "WOOD BIN", "ORE BIN", "ARMORY", "ALLOY"):
+        req(role in words, f"signs.words needs a plain word for {role}")
+        req(words[role].upper() == role or role in aliases.get(words[role].upper(), []),
+            f"signs.words[{role}] = '{words[role]}' must itself be read as {role} by the parser")
+    v = d["villagers"]
+    req(is_id(v["entity"]), "villagers.entity must be a namespaced id")
+    req(isinstance(v["post_radius"], int) and 1 <= v["post_radius"] <= 4, "villagers.post_radius must be 1..4")
+    req(v["max_drift_blocks"] > 0, "villagers.max_drift_blocks must be > 0")
+    req(isinstance(v["spawn_grace_runs"], int) and v["spawn_grace_runs"] >= 1, "villagers.spawn_grace_runs must be >= 1")
+    req(set(v["variants"]) == set(d["workers"]), f"villagers.variants must cover every worker type {sorted(d['workers'])}")
+    req(isinstance(v.get("skins"), list) and len(v["skins"]) >= 3 and all(isinstance(x, str) for x in v["skins"]) and len(set(v["skins"])) == len(v["skins"]), "villagers.skins: unique outfit names")
+    req(all(isinstance(n, int) and 0 <= n < len(v["skins"]) for n in v["variants"].values()),
+        "villagers.variants must index villagers.skins")
+    m = v["mood"]
+    req(0 < m["anxious_days"] < m["secure_days"], "villagers.mood: 0 < anxious_days < secure_days")
+
+
+def flatten_trades(table):
+    """banker_trades.json (Bedrock economy_trade_table format) -> [{wants, gives}] for scripts."""
+    out = []
+    for tier in table["tiers"]:
+        for grou
+
+### FILE: build_combat_music.py
+#!/usr/bin/env python3
+"""Combat music pipeline: combat_audio/combat_music.wav -> a looping combat score and a fade-out tail.
+
+  pack_RP/sounds/music/combat_loop.ogg        the whole track, 1.0 s fade-in (afade=t=in:st=0:d=1.0)
+  pack_RP/sounds/music/combat_fadeout.ogg     the track's first 3.5 s fading out (afade=t=out:st=0:d=3.5)
+  pack_RP/sounds/sound_definitions.json       axiom.music.combat_loop / axiom.music.combat_fadeout (category "record",
+                                              streamed, max_distance 64)
+1.31.1: both are mono at 44100 Hz and loudness-normalized (EBU R128 loudnorm): player.playSound suppressed the
+stereo "music"-category tracks. A change to the encoding settings (ENCODING, kept in the meta) re-encodes.
+  pack_BP/scripts/generated/combat_music_meta.js   the measured length in ticks (the script renews the loop then)
+
+The .wav is git-ignored (like tavern_songs/); the built .oggs are committed, so a clone (or CI) without
+it keeps the committed build. With no .wav and nothing built yet, a short synthesized combat loop is
+written to combat_audio/ first. Encoding is incremental (keyed by the source's hash).
+
+Usage:
+  python tools/build_combat_music.py            build
+  python tools/build_combat_music.py --check    verify only; exit 1 if anything is stale
+  options: --root DIR   --no-install (never run winget for ffmpeg)
+"""
+import argparse
+import json
+import math
+import os
+import shutil
+import struct
+import subprocess
+import sys
+import wave
+
+sys.dont_write_bytecode = True  # importing the tavern builder must not leave a __pycache__ behind
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from build_tavern_music import find_ffmpeg, install_ffmpeg, seconds_of, sha1, read_json, dump_json  # noqa: E402
+
+PREFIX = "export const COMBAT_MUSIC = "
+SAMPLE_RATE = 44100
+FADE_IN = 1.0
+FADE_OUT = 3.5
+SOUNDS = {"axiom.music.combat_loop": "combat_loop", "axiom.music.combat_fadeout": "combat_fadeout"}
+# 1.31.1: mono, 44100 Hz, normalized to -14 LUFS with a -1 dBTP ceiling
+ENCODING = {"channels": 1, "sample_rate": SAMPLE_RATE, "loudnorm": "I=-14:TP=-1.0:LRA=11"}
+
+
+class Paths:
+    def __init__(self, root):
+        self.root = root
+        self.src = os.path.join(root, "combat_audio", "combat_music.wav")
+        self.music = os.path.join(root, "pack_RP", "sounds", "music")
+        self.sound_defs = os.path.join(root, "pack_RP", "sounds", "sound_definitions.json")
+        self.meta = os.path.join(root, "pack_BP", "scripts", "generated", "combat_music_meta.js")
+
+    def ogg(self, name):
+        return os.path.join(self.music, f"{name}.ogg")
+
+
+def rel(p, paths):
+    return os.path.relpath(p, paths.root).replace(os.sep, "/")
+
+
+# ------------------------------------------------------------------ the fallback loop
+
+
+def synth_loop(path, seconds=16.0):
+    """A deterministic driving combat loop: 140 bpm kick / snare, a D-minor bass ostinato and a saw lead."""
+    sr = SAMPLE_RATE
+    n = int(seconds * sr)
+    out = [0.0] * n
+    seed = [4242]
+
+    def rnd():
+        seed[0] = (seed[0] * 1103515245 + 12345) & 0x7FFFFFFF
+        return seed[0] / 0x7FFFFFFF * 2 - 1
+
+    beat = 60.0 / 140
+    for b in range(int(seconds / beat)):
+        t0 = int(b * beat * sr)
+        # kick on every beat: a falling sine thump
+        for k in range(min(int(0.18 * sr), n - t0)):
+            t = k / sr
+            out[t0 + k] += math.sin(2 * math.pi * (110 - 300 * t) * t) * math.exp(-18 * t) * 0.9
+        # snare on 2 and 4: filtered noise burst
+        if b % 2 == 1:
+            for k in range(min(int(0.14 * sr), n - t0)):
+                out[t0 + k] += rnd() * math.exp(-28 * k / sr) * 0.35
+    bass = [73.42, 73.42, 87.31, 73.42, 65.41, 65.41, 98.00, 87.31]  # D2 D2 F2 D2 C2 C2 G2 F2, eighths
+    lead = [293.66, 349.23, 440.00, 392.00, 349.23, 329.63, 293.66, 261.63]  # D4 F4 A4 G4 F4 E4 D4 C4, quarters
+    eighth = beat / 2
+    for i in range(int(seconds / eighth)):
+        f = bass[i % len(bass)]
+        s0 = int(i * eighth * sr)
+        for k in range(min(int(eighth * sr), n - s0)):
+            t = k / sr
+            ph = (f * t) % 1.0
+            out[s0 + k] += (1 if ph < 0.5 else -1) * 0.22 * math.exp(-4 * t)
+    for i in range(int(seconds / beat)):
+        f = lead[(i // 2) % len(lead)]
+        s0 = int(i * beat * sr)
+        for k in range(min(int(beat * sr), n - s0)):
+            t = k / sr
+            ph = (f * t) % 1.0
+            out[s0 + k] += (2 * ph - 1) * 0.12 * min(1.0, t * 40) * math.exp(-1.5 * t)
+    peak = max(1e-9, max(abs(v) for v in out))
+    frames = bytearray()
+    for v in out:
+        frames += struct.pack("<h", int(max(-1.0, min(1.0, v / peak * 0.85)) * 32767))
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with wave.open(path, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(sr)
+        w.writeframes(bytes(frames))
+
+
+# ------------------------------------------------------------------ outputs
+
+
+def meta_js(meta):
+    return (
+        "// Generated by tools/build_combat_music.py from combat_audio/combat_music.wav -- do not edit by hand.\n"
+        "// loop_ticks: the measured track length (the script restarts the loop then); fadeout_ticks: the tail.\n"
+        + PREFIX + json.dumps(meta, indent=2) + ";\n"
+    )
+
+
+def load_meta(paths):
+    if not os.path.exists(paths.meta):
+        return None
+    text = open(paths.meta, encoding="utf-8").read()
+    i = text.index(PREFIX) + len(PREFIX)
+    return json.loads(text[i:text.rindex(";")])
+
+
+def sound_entry(name):
+    # 1.31.1: "record" (player.playSound plays it; "music" was suppressed), streamed, audible across 64 blocks
+    return {"category": "record", "max_distance": 64.0, "sounds": [{"name": f"sounds/music/{name}", "stream": True, "load_on_low_memory": True, "volume": 1.0}]}
+
+
+def sound_defs_text(paths):
+    """sound_definitions.json with the two music entries in place (before the tavern discs, which
+    build_tavern_music.py always keeps last, so both builders agree on the order)."""
+    sdefs = read_json(paths.sound_defs, {"format_version": "1.20.20", "sound_definitions": {}})
+    old = sdefs.get("sound_definitions", {})
+    defs = {}
+    placed = False
+    for k, v in old.items():
+        if k in SOUNDS:
+            continue
+        if k.startswith("axiom.tavern.") and v.get("category") == "record" and not placed:  # 1.31.0: before the first disc
+            defs.update({s: sound_entry(n) for s, n in SOUNDS.items()})
+            placed = True
+        defs[k] = v
+    if not placed:
+        defs.update({s: sound_entry(n) for s, n in SOUNDS.items()})
+    sdefs["sound_definitions"] = defs
+    return dump_json(sdefs)
+
+
+def write_text(path, text, paths):
+    data = text.encode("utf-8")
+    if os.path.exists(path) and open(path, "rb").read() == data:
+        return False
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "wb") as f:
+        f.write(data)
+    print(f"wrote  {rel(path, paths)}")
+    return True
+
+
+def encode(ffmpeg, src, dst, args):
+    tmp = dst + ".tmp.ogg"
+    r = subprocess.run([ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-i", src, "-vn", *args, "-ar", str(SAMPLE_RATE),
+                        "-c:a", "libvorbis", "-q:a", "4", "-map_metadata", "-1", tmp], capture_output=True, text=True)
+    if r.returncode != 0:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        raise SystemExit(f"ffmpeg failed on {src}:\n{r.stderr}")
+    os.replace(tmp, dst)
+
+
+def build(paths, allow_install):
+    meta = load_meta(paths)
+    have_oggs = all(os.path.exists(paths.ogg(n)) for n in SOUNDS.values())
+    if not os.path.exists(paths.src):
+        if meta and have_oggs:
+            print("combat music: no combat_audio/combat_music.wav here: keeping the committed build")
+            write_text(paths.sound_defs, sound_defs_text(paths), paths)
+            return 0
+        print(f"combat music: no source: synthesizing {rel(paths.src, paths)}")
+        synth_loop(paths.src)
+    digest = sha1(paths.src)
+    ffmpeg = find_ffmpeg() or (install_ffmpeg() if allow_install else None)
+    seconds = seconds_of(paths.src, ffmpeg)
+    want = {"source": "combat_audio/combat_music.wav", "source_sha1": digest, "seconds": round(seconds, 3),
+            "loop_ticks": int(round(seconds * 20)), "fadeout_ticks": int(round(FADE_OUT * 20)), "fade_in_seconds": FADE_IN,
+            "encoding": ENCODING}
+    if not (meta and meta.get("source_sha1") == digest and meta.get("encoding") == ENCODING and have_oggs):
+        if not ffmpeg:
+            raise SystemExit("combat music: ffmpeg is needed to encode (winget install Gyan.FFmpeg)")
+        os.makedirs(paths.music, exist_ok=True)
+        print(f"encode combat_audio/combat_music.wav -> combat_loop.ogg ({seconds:.1f} s, {want['loop_ticks']} ticks) + combat_fadeout.ogg")
+        # 1.31.1: folded to mono and loudness-normalized (player.playSound plays mono "record" sounds reliably)
+        mono = ["-ac", str(ENCODING["channels"])]
+        norm = f"loudnorm={ENCODING['loudnorm']}"
+        encode(ffmpeg, paths.src, paths.ogg("combat_loop"), [*mono, "-af", f"afade=t=in:st=0:d={FADE_IN},{norm}"])
+        encode(ffmpeg, paths.src, paths.ogg("combat_fadeout"), [*mono, "-t", str(FADE_OUT), "-af", f"afade=t=out:st=0:d={FADE_OUT},{norm}"])
+    write_text(paths.meta, meta_js(want), paths)
+    write_text(paths.sound_defs, sound_defs_text(paths), paths)
+    print(f"combat music: {want['loop_ticks']} ticks loop, {want['fadeout_ticks']} ticks fade-out")
+    return 0
+
+
+def ogg_channels(path):
+    """The channel count in an Ogg Vorbis file's identification header."""
+    head = open(path, "rb").read(4096)
+    i = head.find(b"\x01vorbis")
+    return head[i + 11] if i >= 0 else None
+
+
+def channels_of(path):
+    try:
+        with wave.open(path, "rb") as w:
+            return w.getnchannels()
+    except (wave.Error, EOFError):
+        return 2
+
+
+def check(paths):
+    errors = []
+    meta = load_meta(paths)
+    if not meta:
+        errors.append(f"missing {rel(paths.meta, paths)}")
+    else:
+        if not (isinstance(meta.get("loop_ticks"), int) and meta["loop_ticks"] > 0):
+            errors.append("bad loop_ticks")
+        if meta.get("fadeout_ticks") != int(round(FADE_OUT * 20)):
+            errors.append("bad fadeout_ticks")
+        if meta.get("encoding") != ENCODING:
+            errors.append("the encoding settings changed since the last build (mono / loudnorm)")
+        if os.path.exists(paths.src) and sha1(paths.src) != meta.get("source_sha1"):
+            errors.append("combat_audio/combat_music.wav changed since the last build")
+        if open(paths.meta, encoding="utf-8").read() != meta_js(meta):
+            errors.append(f"stale {rel(paths.meta, paths)}")
+    for n in SOUNDS.values():
+        if not os.path.exists(paths.ogg(n)):
+            errors.append(f"missing pack_RP/sounds/music/{n}.ogg")
+        elif ogg_channels(paths.ogg(n)) != ENCODING["channels"]:
+            errors.append(f"pack_RP/sounds/music/{n}.ogg isn't mono")
+    defs = read_json(paths.sound_defs, {}).get("sound_definitions", {})
+    for s, n in SOUNDS.items():
+        if defs.get(s) != sound_entry(n):
+            errors.append(f"sound_definitions.json: {s} missing or changed")
+    if errors:
+        for e in errors:
+            print(f"combat music: {e}")
+        print("combat music: run python tools/build_combat_music.py")
+        return 1
+    print(f"combat music: in sync ({meta['loop_ticks']} ticks loop)")
+    return 0
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--check", action="store_true")
+    ap.add_argument("--root", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+    ap.add_argument("--no-install", action="store_true")
+    a = ap.parse_args(argv)
+    paths = Paths(os.path.abspath(a.root))
+    if a.check:
+        return check(paths)
+    return build(paths, allow_install=not a.no_install and not os.environ.get("TAVERN_NO_INSTALL"))
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+
+
+### FILE: build_flight_audio.py
+#!/usr/bin/env python3
+"""Airship flight audio (Pass 2 Batch 2, 1.29.0): three procedural loops, synthesized here, deterministically.
+
+  pack_RP/sounds/airship/burner_roar.ogg        a 2.0 s seamless burner roar (the script repeats it, louder with the throttle)
+  pack_RP/sounds/airship/steam_vent.ogg         a 1.2 s steam hiss (a climb starting, levelling off)
+  pack_RP/sounds/airship/creaking_timbers.ogg   a 2.4 s run of hull creaks (under way, more often in turns)
+  pack_RP/sounds/sound_definitions.json         axiom.airship.burner_roar / steam_vent / creaking_timbers
+  pack_BP/scripts/generated/flight_audio_meta.js   each sound's length in ticks, and the hash of the synthesized audio
+
+Nothing is read from disk: the samples come from a seeded noise generator and fixed recipes, so the PCM is
+the same on every run. Encoding (ffmpeg, libvorbis) only happens when that PCM's hash differs from the
+meta file's or an .ogg is missing, so the committed .oggs stay byte-identical until a recipe changes.
+
+Usage:
+  python tools/build_flight_audio.py            build
+  python tools/build_flight_audio.py --check    verify only (no ffmpeg needed); exit 1 if anything is stale
+  options: --root DIR   --no-install (never run winget for ffmpeg)
+"""
+import argparse
+import hashlib
+import json
+import math
+import os
+import struct
+import subprocess
+import sys
+import tempfile
+import wave
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from build_tavern_music import find_ffmpeg, install_ffmpeg, read_json, dump_json  # noqa: E402
+
+PREFIX = "export const FLIGHT_AUDIO = "
+SR = 22050
+SOUNDS = {"axiom.airship.burner_roar": "burner_roar", "axiom.airship.steam_vent": "steam_vent", "axiom.airship.creaking_timbers": "creaking_timbers"}
+LENGTHS = {"burner_roar": 2.0, "steam_vent": 1.2, "creaking_timbers": 2.4}
+
+
+class Paths:
+    def __init__(self, root):
+        self.root = root
+        self.dir = os.path.join(root, "pack_RP", "sounds", "airship")
+        self.sound_defs = os.path.join(root, "pack_RP", "sounds", "sound_definitions.json")
+        self.meta = os.path.join(root, "pack_BP", "scripts", "generated", "flight_audio_meta.js")
+
+    def ogg(self, name):
+        return os.path.join(self.dir, f"{name}.ogg")
+
+
+def rel(p, paths):
+    return os.path.relpath(p, paths.root).replace(os.sep, "/")
+
+
+# ------------------------------------------------------------------ synthesis
+
+
+class Noise:
+    """A seeded LCG: the same stream on every machine."""
+
+    def __init__(self, seed):
+        self.s = seed
+
+    def __call__(self):
+        self.s = (self.s * 1103515245 + 12345) & 0x7FFFFFFF
+        return self.s / 0x7FFFFFFF * 2 - 1
+
+
+def burner_roar():
+    """Brown noise (the flame) over a fluttering 55 Hz rumble, crossfaded end-to-start so it loops seamlessly."""
+    n = int(LENGTHS["burner_roar"] * SR)
+    tail = int(0.25 * SR)
+    rnd = Noise(1729)
+    out = []
+    brown = 0.0
+    lp = 0.0
+    for i in range(n + tail):
+        t = i / SR
+        brown = brown * 0.985 + rnd() * 0.15
+        lp += (brown - lp) * 0.2
+        flutter = 1 + 0.25 * math.sin(2 * math.pi * 7 * t) * math.sin(2 * math.pi * 0.5 * t)
+        rumble = math.sin(2 * math.pi * 55 * t) * 0.35 + math.sin(2 * math.pi * 110 * t + 0.6) * 0.12
+        out.append((lp * 1.6 + rumble) * flutter)
+    for k in range(tail):  # fold the tail over the head: the end runs straight into the start
+        a = k / tail
+        out[k] = out[k] * a + out[n + k] * (1 - a)
+    return out[:n]
+
+
+def steam_vent():
+    """A hiss: white noise minus its low end, a quick attack and a long decay, with a little sputter."""
+    n = int(LENGTHS["steam_vent"] * SR)
+    rnd = Noise(8086)
+    out = []
+    lp = 0.0
+    for i in range(n):
+        t = i / SR
+        w = rnd()
+        lp += (w - lp) * 0.08
+        env = min(1.0, t / 0.03) * math.exp(-2.6 * t)
+        sputter = 1 - 0.3 * (1 if math.sin(2 * math.pi * 23 * t) > 0.7 else 0) * math.exp(-4 * t)
+        out.append((w - lp) * env * sputter)
+    return out
+
+
+def creaking_timbers():
+    """Three creaks: click trains whose rate glides, rung through a wooden resonance."""
+    n = int(LENGTHS["creaking_timbers"] * SR)
+    out = [0.0] * n
+    for start, dur, f0, f1, res in ((0.05, 0.7, 28.0, 55.0, 420.0), (0.95, 0.55, 60.0, 34.0, 310.0), (1.6, 0.65, 32.0, 48.0, 520.0)):
+        s0 = int(start * SR)
+        # the click train
+        clicks = [0.0] * int(dur * SR)
+        ph = 0.0
+        for k in range(len(clicks)):
+            t = k / SR
+            f = f0 + (f1 - f0) * (t / dur)
+            ph += f / SR
+            if ph >= 1.0:
+                ph -= 1.0
+                clicks[k] = 1.0
+        # a two-pole resonator (the plank)
+        r = 0.995
+        c = 2 * r * math.cos(2 * math.pi * res / SR)
+        y1 = y2 = 0.0
+        for k, x in enumerate(clicks):
+            y = x + c * y1 - r * r * y2
+            y2, y1 = y1, y
+            t = k / SR
+            env = math.sin(math.pi * min(1.0, t / dur)) ** 0.5
+            if s0 + k < n:
+                out[s0 + k] += y * env * 0.05
+    return out
+
+
+RECIPES = {"burner_roar": burner_roar, "steam_vent": steam_vent, "creaking_timbers": creaking_timbers}
+
+
+def pcm(samples, gain=0.8):
+    peak = max(1e-9, max(abs(v) for v in samples))
+    return b"".join(struct.pack("<h", int(round(max(-1.0, min(1.0, v / peak * gain)) * 32767))) for v in samples)
+
+
+def synthesize():
+    """{name: 16-bit mono PCM bytes} and the hash over all of them."""
+    data = {name: pcm(f()) for name, f in RECIPES.items()}
+    h = hashlib.sha1()
+    for name in sorted(data):
+        h.update(name.encode())
+        h.update(data[name])
+    return data, h.hexdigest()
+
+
+# ------------------------------------------------------------------ outputs
+
+
+def want_meta(digest):
+    return {"source": "tools/build_flight_audio.py (procedural)", "pcm_sha1": digest, "sample_rate": SR,
+            "sounds": {SOUNDS_BY_NAME[n]: {"file": f"sounds/airship/{n}", "seconds": LENGTHS[n], "ticks": int(round(LENGTHS[n] * 20))} for n in RECIPES}}
+
+
+SOUNDS_BY_NAME = {v: k for k, v in SOUNDS.items()}
+
+
+def meta_js(meta):
+    return (
+        "// Generated by tools/build_flight_audio.py -- do not edit by hand.\n"
+        "// The airship flight loops: each sound's length (the script repeats the burner roar on it).\n"
+        + PREFIX + json.dumps(meta, indent=2) + ";\n"
+    )
+
+
+def load_meta(paths):
+    if not os.path.exists(paths.meta):
+        return None
+    text = open(paths.meta, encoding="utf-8").read()
+    i = text.index(PREFIX) + len(PREFIX)
+    return json.loads(text[i:text.rindex(";")])
+
+
+def sound_entry(name):
+    return {"category": "neutral", "sounds": [{"name": f"sounds/airship/{name}", "load_on_low_memory": True, "volume": 1.0}]}
+
+
+def sound_defs_text(paths):
+    """sound_definitions.json with the three airship entries before the music and tavern ones (the combat
+    and tavern builders insert theirs before / after, so every build order lands on the same file)."""
+    sdefs = read_json(paths.sound_defs, {"format_version": "1.20.20", "sound_definitions": {}})
+    defs = {}
+    placed = False
+    for k, v in sdefs.get("sound_definitions", {}).items():
+        if k in SOUNDS:
+            continue
+        if (k.startswith("axiom.music.") or (k.startswith("axiom.tavern.") and v.get("category") == "record")) and not placed:
+            defs.update({s: sound_entry(n) for s, n in SOUNDS.items()})
+            placed = True
+        defs[k] = v
+    if not placed:
+        defs.update({s: sound_entry(n) for s, n in SOUNDS.items()})
+    sdefs["sound_definitions"] = defs
+    return dump_json(sdefs)
+
+
+def write_text(path, text, paths):
+    data = text.encode("utf-8")
+    if os.path.exists(path) and open(path, "rb").read() == data:
+        return False
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "wb") as f:
+        f.write(data)
+    print(f"wrote  {rel(path, paths)}")
+    return True
+
+
+def encode(ffmpeg, raw, dst):
+    with tempfile.TemporaryDirectory() as tmp:
+        src = os.path.join(tmp, "in.wav")
+        with wave.open(src, "wb") as w:
+            w.setnchannels(1)
+            w.setsampwidth(2)
+            w.setframerate(SR)
+            w.writeframes(raw)
+        out = os.path.join(tmp, "out.ogg")
+        r = subprocess.run([ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-i", src, "-c:a", "libvorbis", "-q:a", "4",
+                            "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact", out], capture_output=True, text=True)
+        if r.returncode != 0:
+            raise SystemExit(f"ffmpeg failed on {dst}:\n{r.stderr}")
+        os.makedirs(os.path.dirname(dst), exist_ok=True)
+        os.replace(out, dst)
+
+
+def build(paths, allow_install):
+    data, digest = synthesize()
+    meta = load_meta(paths)
+    have = all(os.path.exists(paths.ogg(n)) for n in RECIPES)
+    if not (meta and meta.get("pcm_sha1") == digest and have):
+        ffmpeg = find_ffmpeg() or (install_ffmpeg() if allow_install else None)
+        if not ffmpeg:
+            raise SystemExit("flight audio: ffmpeg is needed to encode (winget install Gyan.FFmpeg)")
+        for n, raw in data.items():
+            print(f"encode {n}.ogg ({LENGTHS[n]} s)")
+            encode(ffmpeg, raw, paths.ogg(n))
+    write_text(paths.meta, meta_js(want_meta(digest)), paths)
+    write_text(paths.sound_defs, sound_defs_text(paths), paths)
+    print(f"flight audio: {len(RECIPES)} loops in sync")
+    return 0
+
+
+def check(paths):
+    errors = []
+    _, digest = synthesize()
+    meta = load_meta(paths)
+    if not meta:
+        errors.append(f"missing {rel(paths.meta, paths)}")
+    else:
+        if meta.get("pcm_sha1") != digest:
+            errors.append("the synthesis recipes changed since the last build")
+        if open(paths.meta, encoding="utf-8").read() != meta_js(want_meta(digest)):
+            errors.append(f"stale {rel(paths.meta, paths)}")
+    for n in RECIPES:
+        if not os.path.exists(paths.ogg(n)):
+            errors.append(f"missing pack_RP/sounds/airship/{n}.ogg")
+        elif open(paths.ogg(n), "rb").read(4) != b"OggS":
+            errors.append(f"pack_RP/sounds/airship/{n}.ogg isn't an Ogg file")
+    defs = read_json(paths.sound_defs, {}).get("sound_definitions", {})
+    for s, n in SOUNDS.items():
+        if defs.get(s) != sound_entry(n):
+            errors.append(f"sound_definitions.json: {s} missing or changed")
+    if errors:
+        for e in errors:
+            print(f"flight audio: {e}")
+        print("flight audio: run python tools/build_flight_audio.py")
+        return 1
+    print(f"flight audio: in sync ({', '.join(f'{n} {LENGTHS[n]} s' for n in RECIPES)})")
+    return 0
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--check", action="store_true")
+    ap.add_argument("--root", default=os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    ap.add_argument("--no-install", action="store_true")
+    a = ap.parse_args()
+    paths = Paths(os.path.abspath(a.root))
+    return check(paths) if a.check else build(paths, not a.no_install)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+
+
+### FILE: build_sound_effects.py
+#!/usr/bin/env python3
+"""Procedural sound effects (Pass 2 Batch 4, 1.31.0; the gun cues 1.35.0; the 1.36.0 tool and spell cues): twenty-five cues synthesized here (the Monk's three 1.37.2), deterministically.
+
+  pack_RP/sounds/sfx/<name>.ogg                 one cue each (horns, the Last Call bell, spells, coins, the train
+                                                whistle, the adventurers' greeting, campfire, battle cry and cheer, the
+                                                winch, the cannon, and the flintlock shot, blunderbuss and dry click)
+  pack_RP/sounds/sound_definitions.json         axiom.horn.* / axiom.tavern.last_call / axiom.spell.* /
+                                                axiom.coin.clink / axiom.train.whistle / axiom.adventurer.* / axiom.gun.*
+  pack_BP/scripts/generated/sound_effects_meta.js   each cue's id and length, and the hash of the synthesized audio
+
+Like tools/build_flight_audio.py (whose encoder and noise source it shares): nothing is read from disk,
+the PCM is the same on every run, and ffmpeg re-encodes only when that PCM's hash differs from the meta
+file's or an .ogg is missing.
+
+Usage:
+  python tools/build_sound_effects.py            build
+  python tools/build_sound_effects.py --check    verify only (no ffmpeg needed); exit 1 if anything is stale
+  options: --root DIR   --no-install (never run winget for ffmpeg)
+"""
+import argparse
+import hashlib
+import json
+import math
+import os
+import sys
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from build_flight_audio import SR, Noise, encode, pcm  # noqa: E402
+from build_tavern_music import find_ffmpeg, install_ffmpeg, read_json, dump_json  # noqa: E402
+
+PREFIX = "export const SOUND_EFFECTS = "
+
+# id -> (file name, seconds, sound_definitions extras)
+CUES = {
+    "axiom.horn.town": ("horn_town", 2.6, {"category": "neutral", "min_distance": 8.0, "max_distance": 96.0}),
+    "axiom.horn.rally": ("horn_rally", 2.4, {"category": "neutral", "min_distance": 8.0, "max_distance": 96.0}),
+    "axiom.horn.caravan": ("horn_caravan", 2.8, {"category": "neutral", "min_distance": 8.0, "max_distance": 96.0}),
+    "axiom.tavern.last_call": ("last_call", 3.2, {"category": "block", "min_distance": 4.0, "max_distance": 48.0}),
+    "axiom.spell.mending": ("spell_mending", 1.6, {"category": "player"}),
+    "axiom.spell.frost": ("spell_frost", 1.2, {"category": "player"}),
+    "axiom.spell.sparks": ("spell_sparks", 0.7, {"category": "player"}),
+    "axiom.coin.clink": ("coin_clink", 0.45, {"category": "player"}),
+    "axiom.train.whistle": ("train_whistle", 1.9, {"category": "neutral", "min_distance": 6.0, "max_distance": 80.0}),
+    "axiom.adventurer.greet": ("adventurer_greet", 0.55, {"category": "neutral"}),
+    "axiom.adventurer.camp": ("adventurer_camp", 3.0, {"category": "neutral", "max_distance": 24.0}),
+    "axiom.adventurer.battle_cry": ("adventurer_battle_cry", 0.7, {"category": "hostile", "max_distance": 32.0}),
+    "axiom.adventurer.cheer": ("adventurer_cheer", 1.0, {"category": "neutral", "max_distance": 24.0}),
+    "axiom.rope.winch": ("rope_winch", 1.2, {"category": "block", "max_distance": 24.0}),
+    "axiom.cannon.blast": ("cannon_blast", 1.4, {"category": "neutral", "min_distance": 8.0, "max_distance": 96.0}),
+    "axiom.gun.shot": ("gun_shot", 1.1, {"category": "player", "min_distance": 8.0, "max_distance": 72.0}),
+    "axiom.gun.blunderbuss": ("gun_blunderbuss", 1.3, {"category": "player", "min_distance": 8.0, "max_distance": 72.0}),
+    "axiom.gun.dry": ("gun_dry", 0.25, {"category": "player"}),
+    # 1.36.0: the greatsword sweep, the jackhammer, the Book of Misty Steps and the Ship Recall Stone
+    "axiom.weapon.sweep": ("weapon_sweep", 0.45, {"category": "player"}),
+    "axiom.tool.jackhammer": ("tool_jackhammer", 0.6, {"category": "player", "max_distance": 32.0}),
+    "axiom.spell.misty_step": ("spell_misty_step", 0.8, {"category": "player"}),
+    "axiom.spell.recall": ("spell_recall", 1.6, {"category": "player"}),
+    # 1.37.2: the Monk (the combo chime for hits 1 and 2, the Ki Palm, the Aura of Light)
+    "axiom.monk.combo": ("monk_combo", 0.5, {"category": "player"}),
+    "axiom.monk.ki_palm": ("monk_ki_palm", 0.9, {"category": "player", "max_distance": 32.0}),
+    "axiom.monk.aura": ("monk_aura", 2.8, {"category": "player", "max_distance": 24.0}),
+}
+
+
+class Paths:
+    def __init__(self, root):
+        self.root = root
+        self.dir = os.path.join(root, "pack_RP", "sounds", "sfx")
+        self.sound_defs = os.path.join(root, "pack_RP", "sounds", "sound_definitions.json")
+        self.meta = os.path.join(root, "pack_BP", "scripts", "generated", "sound_effects_meta.js")
+
+    def ogg(self, name):
+        return os.path.join(self.dir, f"{name}.ogg")
+
+
+def rel(p, paths):
+    return os.path.relpath(p, paths.root).replace(os.sep, "/")
+
+
+# ------------------------------------------------------------------ synthesis
+
+TAU = 2 * math.pi
+
+
+def env_adsr(t, dur, a, r):
+    """Attack `a` s, release over the last `r` s."""
+    return min(1.0, t / a) * min(1.0, max(0.0, (dur - t) / r))
+
+
+def brass(f0, dur, seed, blasts=((0.0, 1.0),), bend=0.0):
+    """A brass horn: harmonics falling off as 1/n^1.3, a slow swell, a breathy edge, vibrato after the attack.
+    `blasts`: (start, length) fractions of the duration; `bend`: semitones the pitch falls over each blast."""
+    n = int(dur * SR)
+    out = [0.0] * n
+    rnd = Noise(seed)
+    breath = 0.0
+    for start, length in blasts:
+        s0 = int(start * dur * SR)
+        ln = int(length * dur * SR)
+        ph = 0.0
+        for k in range(min(ln, n - s0)):
+            t = k / SR
+            frac = k / max(1, ln)
+            vib = 1 + 0.006 * math.sin(TAU * 5.2 * t) * min(1.0, t / 0.4)
+            f = f0 * vib * 2 ** (-bend * frac * frac / 12)
+            ph += f / SR
+            bright = min(1.0, t / 0.25)  # the tone opens up as the player blows harder
+            v = sum(math.sin(TAU * h * ph) / h ** (1.3 + 0.8 * (1 - bright)) for h in range(1, 9))
+            breath = breath * 0.96 + rnd() * 0.04
+            out[s0 + k] += (v * 0.8 + breath * 0.6) * env_adsr(t, ln / SR, 0.12, 0.35)
+    return out
+
+
+def bell(f0, dur, strikes=(0.0, 1.1)):
+    """A brass hand bell: inharmonic partials (hum, prime, tierce, quint, nominal...) each ringing down at its own rate."""
+    n = int(dur * SR)
+    out = [0.0] * n
+    partials = ((0.5, 0.5, 1.2), (1.0, 1.0, 1.8), (1.19, 0.6, 2.4), (1.5, 0.4, 2.8), (2.0, 0.7, 3.2), (2.51, 0.3, 4.5), (3.01, 0.25, 5.5), (4.16, 0.15, 7.0))
+    for s in strikes:
+        s0 = int(s * SR)
+        for k in range(n - s0):
+            t = k / SR
+            v = sum(a * math.sin(TAU * f0 * r * t) * math.exp(-d * t) for r, a, d in partials)
+            out[s0 + k] += v * min(1.0, t / 0.002)
+    return out
+
+
+def chime(notes, dur, step):
+    """Soft sine chimes, one after another, each with a shimmer an octave up."""
+    n = int(dur * SR)
+    out = [0.0] * n
+    for i, f in enumerate(notes):
+        s0 = int(i * step * SR)
+        for k in range(n - s0):
+            t = k / SR
+            out[s0 + k] += (math.sin(TAU * f * t) + 0.3 * math.sin(TAU * 2 * f * t + 0.5) * math.exp(-3 * t)) * math.exp(-2.2 * t) * min(1.0, t / 0.01)
+    return out
+
+
+def frost(dur):
+    """Crystalline crackle: sparse glassy pings falling in pitch over a cold, thin hiss."""
+    n = int(dur * SR)
+    out = [0.0] * n
+    rnd = Noise(4141)
+    hp = 0.0
+    for k in range(n):
+        t = k / SR
+        w = rnd()
+        hp += (w - hp) * 0.3
+        out[k] += (w - hp) * 0.15 * math.exp(-2.5 * t)
+    pick = Noise(977)
+    for i in range(14):
+        s0 = int(abs(pick()) * 0.8 * dur * SR)
+        f = 2400 + abs(pick()) * 3600 - i * 90
+        for k in range(min(int(0.12 * SR), n - s0)):
+            t = k / SR
+            out[s0 + k] += math.sin(TAU * f * t) * math.exp(-38 * t) * 0.5
+    return out
+
+
+def sparks(dur):
+    """A sharp electric snap: a hard noise crack, then a buzzing, sputtering arc that dies away."""
+    n = int(dur * SR)
+    out = [0.0] * n
+    rnd = Noise(31337)
+    for k in range(n):
+        t = k / SR
+        crack = rnd() * math.exp(-60 * t)
+        buzz = (1 if math.sin(TAU * 120 * t) > 0 else -1) * 0.35 * math.exp(-6 * t)
+        sputter = rnd() * 0.4 * (1 if math.sin(TAU * 31 * t) > 0.3 else 0) * math.exp(-5 * t)
+        out[k] = crack + buzz + sputter
+    return out
+
+
+def coins(dur):
+    """Two coins meeting: bright metallic partials ringing very briefly, the second a hair later and higher."""
+    n = int(dur * SR)
+    out = [0.0] * n
+    for s, f in ((0.0, 3150.0), (0.085, 3480.0), (0.16, 2980.0)):
+        s0 = int(s * SR)
+        for k in range(n - s0):
+            t = k / SR
+            v = math.sin(TAU * f * t) + 0.6 * math.sin(TAU * f * 1.47 * t) + 0.35 * math.sin(TAU * f * 2.09 * t)
+            out[s0 + k] += v * math.exp(-28 * t) * min(1.0, t / 0.0005)
+    return out
+
+
+def whistle(dur):
+    """A steam whistle: a chord of three pipes over rushing steam, swelling in and cut off."""
+    n = int(dur * SR)
+    out = [0.0] * n
+    rnd = Noise(2468)
+    lp = 0.0
+    for k in range(n):
+        t = k / SR
+        e = env_adsr(t, dur, 0.15, 0.3)
+        w = rnd()
+        lp += (w - lp) * 0.25
+        tone = sum(math.sin(TAU * f * t * (1 + 0.003 * math.sin(TAU * 6 * t))) for f in (466.2, 587.3, 698.5))
+        out[k] = (tone * 0.5 + (w - lp) * 0.5) * e
+    return out
+
+
+def voice(dur, f_start, f_end, formants, gate, seed=0, rasp=0.0):
+    """A voiced sound: a glottal pulse train gliding f_start -> f_end, through resonators, sounding while gate(t)."""
+    n = int(dur * SR)
+    out = [0.0] * n
+    rnd = Noise(seed or 5)
+    ph = 0.0
+    state = [(0.0, 0.0) for _ in formants]
+    for k in range(n):
+        t = k / SR
+        f0 = f_start + (f_end - f_start) * (t / dur)
+        ph += f0 / SR
+        src = (1.0 if ph % 1.0 < f0 / SR else 0.0) + rnd() * rasp
+        y = src * gate(t)
+        acc = 0.0
+        for i, (fr, rr) in enumerate(formants):
+            c = 2 * rr * math.cos(TAU * fr / SR)
+            a, b = state[i]
+            v = y + c * a - rr * rr * b
+            state[i] = (v, a)
+            acc += v
+        out[k] = acc
+    return out
+
+
+def battle_cry(dur):
+    """A short, rough war shout: "hah!", loud at once, the pitch falling, with rasp."""
+    return voice(dur, 210, 120, ((700.0, 0.98), (1200.0, 0.97), (2600.0, 0.95)), lambda t: min(1.0, t / 0.02) * max(0.0, 1 - t / dur) ** 0.5, seed=91, rasp=0.25)
+
+
+def cheer(dur):
+    """A tavern cheer: three voices shouting "hey!" a beat apart, and mugs clinking."""
+    n = int(dur * SR)
+    out = [0.0] * n
+    for i, (f, s0) in enumerate(((180.0, 0.0), (230.0, 0.06), (150.0, 0.11))):
+        v = voice(dur - s0, f * 1.2, f, ((650.0, 0.98), (1800.0, 0.97)), lambda t: 1.0 if t < 0.35 else max(0.0, 1 - (t - 0.35) * 4), seed=40 + i, rasp=0.1)
+        st = int(s0 * SR)
+        for k, x in enumerate(v):
+            if st + k < n:
+                out[st + k] += x
+    clink = coins(0.4)
+    st = int(0.45 * SR)
+    peak = max(1e-9, max(abs(x) for x in out))
+    for k, x in enumerate(clink):
+        if st + k < n:
+            out[st + k] += x * peak * 0.08
+    return out
+
+
+def cannon(dur):
+    """A cannon: a sharp crack, a deep falling boom under it, and the rumble rolling away."""
+    n = int(dur * SR)
+    out = [0.0] * n
+    rnd = Noise(1805)
+    brown = 0.0
+    ph = 0.0
+    for k in range(n):
+        t = k / SR
+        w = rnd()
+        brown = brown * 0.995 + w * 0.06
+        f = 70 * math.exp(-1.5 * t) + 28
+        ph += f / SR
+        boom = math.sin(TAU * ph) * math.exp(-2.8 * t)
+        crack = w * math.exp(-45 * t)
+        out[k] = crack * 0.9 + boom * 1.1 + brown * 1.4 * math.exp(-1.6 * t)
+    return out
+
+
+def gunshot(dur, seed, body=1.0, low=1.0, drive=2.2):
+    """1.35.2: a punchy black-powder report. The lock's tick is a few milliseconds, then at once a sharp
+    supersonic crack (an N-wave over a bright noise burst), a deep falling muzzle boom (`low` scales its depth,
+    `body` its weight), a smoky rumble -- and a soft clip (`drive`) so it hits hard at the same peak level."""
+    n = int(dur * SR)
+    out = [0.0] * n
+    rnd = Noise(seed)
+    d0 = int(0.008 * SR)
+    for k in range(min(d0, n)):  # the flint's tick
+        t = k / SR
+        out[k] = math.sin(TAU * 3400 * t) * math.exp(-500 * t) * 0.35
+    nw = int(0.0016 * SR)  # the N-wave: a sharp push, then the pull
+    brown = 0.0
+    ph = 0.0
+    for k in range(n - d0):
+        t = k / SR
+        w = rnd()
+        brown = brown * 0.992 + w * 0.08
+        nwave = (1.6 if k < nw // 2 else -1.3) if k < nw else 0.0
+        crack = w * math.exp(-95 * t) * 1.5 + nwave
+        f = (95 * math.exp(-7 * t) + 40) * low
+        ph += f / SR
+        boom = math.sin(TAU * ph) * math.exp(-6.0 * t) * 1.25 * body * min(1.0, t / 0.002)
+        out[d0 + k] += crack + boom + brown * 0.9 * math.exp(-3.5 * t)
+    return [math.tanh(drive * x) for x in out]
+
+
+def sweep_whoosh(dur, seed=5150):
+    """1.36.0: a greatsword's sweep -- band-limited air rushing past, swelling then falling away, its pitch
+    rising with the blade's speed and a faint metallic ring at the end of the arc."""
+    n = int(dur * SR)
+    out = [0.0] * n
+    rnd = Noise(seed)
+    lo = 0.0
+    band = 0.0
+    for k in range(n):
+        t = k / SR
+        x = t / dur
+        w = rnd()
+        cut = 0.04 + 0.22 * x  # the band opens as the blade speeds up
+        lo += (w - lo) * cut
+        band += (lo - band) * 0.5
+        swell = math.sin(math.pi * min(1.0, x * 1.15)) ** 1.6
+        ring = math.sin(TAU * 2200 * t) * math.exp(-30 * max(0.0, t - dur * 0.7)) * 0.06 if t > dur * 0.7 else 0.0
+        out[k] = (lo - band) * 3.2 * swell + ring
+    return out
+
+
+def jackhammer(dur, seed=6060, rate=24.0):
+    """1.36.0: a pneumatic jackhammer -- hard steel-on-stone knocks `rate` times a second, each a click, a
+    stony crunch and a short low thump, over a hissing air exhaust."""
+    n = int(dur * SR)
+    out = [0.0] * n
+    rnd = Noise(seed)
+    period = int(SR / rate)
+    hiss = 0.0
+    for k in range(n):
+        t = k / SR
+        w = rnd()
+        hiss += (w - hiss) * 0.6
+        out[k] += (w - hiss) * 0.08 * min(1.0, t / 0.02) * min(1.0, (dur - t) / 0.05)
+    for s0 in range(0, n, period):
+        for k in range(min(int(0.03 * SR), n - s0)):
+            t = k / SR
+            knock = math.sin(TAU * 1800 * t) * math.exp(-260 * t) * 0.8
+            crunch = rnd() * math.exp(-120 * t) * 0.9
+            thump = math.sin(TAU * 70 * t) * math.exp(-60 * t) * 0.9
+            out[s0 + k] += knock + crunch + thump
+    return out
+
+
+def misty_step(dur, seed=7171):
+    """1.36.0: a Misty Step -- a soft airy whoosh in and out of the world, with a shimmer of high glassy
+    tones gliding upward through it."""
+    n = int(dur * SR)
+    out = [0.0] * n
+    rnd = Noise(seed)
+    lo = 0.0
+    for k in range(n):
+        t = k / SR
+        x = t / dur
+        w = rnd()
+        lo += (w - lo) * 0.08
+        out[k] += lo * 1.6 * math.sin(math.pi * x) ** 2
+    ph = [0.0, 0.0, 0.0]
+    for k in range(n):
+        t = k / SR
+        x = t / dur
+        for i, base in enumerate((1320.0, 1760.0, 2217.0)):
+            f = base * 2 ** (0.5 * x)
+            ph[i] += f / SR
+            out[k] += math.sin(TAU * ph[i]) * 0.12 * math.sin(math.pi * x) * (0.7 + 0.3 * math.sin(TAU * 7 * t + i))
+    return out
+
+
+def recall_hum(dur, seed=8282):
+    """1.36.0: the Ship Recall Stone -- a low hum rising in pitch and strength over the channel, then a bright
+    two-note chime as it carries you away."""
+    n = int(dur * SR)
+    out = [0.0] * n
+    ph = 0.0
+    for k in range(n):
+        t = k / SR
+        x = t / dur
+        f = 110 * 2 ** (1.2 * x)
+        ph += f / SR
+        swell = min(1.0, x / 0.75) * min(1.0, (1 - x) / 0.1)
+        out[k] = (math.sin(TAU * ph) + 0.4 * math.sin(TAU * 2 * ph) + 0.2 * math.sin(TAU * 3 * ph)) * 0.35 * swell
+    tail = chime((1318.5, 1975.5), 0.6, 0.12)
+    s0 = n - len(tail)
+    for k, v in enumerate(tail):
+        out[s0 + k] += v * 0.5
+    return out
+
+
+def dry_click(dur):
+    """A misfire: the cock falls and the flint scrapes the frizzen, but no powder catches."""
+    n = int(dur * SR)
+    out = [0.0] * n
+    rnd = Noise(4242)
+    for s0, f, a in ((0.0, 2600.0, 0.9), (0.035, 4100.0, 0.5)):
+        st = int(s0 * SR)
+        for k in range(n - st):
+            t =
+
+### FILE: baseline_q4_km_20261217.json
+{
+  "date": "2026-12-17",
+  "qwen_forge_v1_baseline": {
+    "sb.mesh_mirror": {
+      "pass_at_1": 1.0,
+      "forced_rate": 0.0
+    },
+    "sb.compile_geo_archetype": {
+      "pass_at_1": 1.0,
+      "forced_rate": 0.0
+    },
+    "sb.compile_geo": {
+      "pass_at_1": 0.0,
+      "forced_rate": 0.2444
+    }
+  },
+  "results": [
+    {
+      "branch": "sb.mesh_mirror",
+      "model": "ibm-granite_granite-4.0-tiny-preview-Q4_K_M.gguf",
+      "quant_profile": "Q4_K_M",
+      "pass_at_1": 0.0,
+      "forced_rate": 0.0479,
+      "top_fault": "CONTRACT",
+      "peak_vram_mib": 8168,
+      "tok_per_s": 0.56,
+      "timestamp": "2026-12-17T16:55:20Z"
+    },
+    {
+      "branch": "sb.compile_geo_archetype",
+      "model": "ibm-granite_granite-4.0-tiny-preview-Q4_K_M.gguf",
+      "quant_profile": "Q4_K_M",
+      "pass_at_1": 0.8333,
+      "forced_rate": 0.0276,
+      "top_fault": "CONTRACT",
+      "peak_vram_mib": 8168,
+      "tok_per_s": 1.55,
+      "timestamp": "2026-12-17T16:55:20Z"
+    },
+    {
+      "branch": "sb.compile_geo",
+      "model": "ibm-granite_granite-4.0-tiny-preview-Q4_K_M.gguf",
+      "quant_profile": "Q4_K_M",
+      "pass_at_1": 0.0,
+      "forced_rate": 0.0477,
+      "top_fault": "CONTRACT",
+      "peak_vram_mib": 8168,
+      "tok_per_s": 0.6,
+      "timestamp": "2026-12-17T16:55:20Z"
+    }
+  ],
+  "ornith_1_5_9b_note": {
+    "model": "Ornith-1.5-9B-Q4_K_M.gguf",
+    "quant_profile": "Q4_K_M",
+    "peak_vram_mib": 8583,
+    "vram_baseline_mib": 3008,
+    "pid_exited": true,
+    "status": "gauntlet_bench.py exited 1 on post-teardown VRAM delta (974 MiB from desktop apps) before writing --out"
+  }
+}
+
+### FILE: downloaded_models.json
+{
+  "recorded_at": "2026-12-17T16:45:46Z",
+  "models_root": "C:\\Users\\Nkara\\models\\moe-lab",
+  "llama_cpp": {
+    "version": "1.1.1-dev (build 13056, commit d7e1e799b)",
+    "llama_server": "C:\\Users\\Nkara\\bedrock-settlement-runtime\\tools\\llama_vk\\llama-server.exe",
+    "llama_imatrix": "C:\\Users\\Nkara\\bedrock-settlement-runtime\\tools\\llama_vk\\llama-imatrix.exe",
+    "llama_quantize": "C:\\Users\\Nkara\\bedrock-settlement-runtime\\tools\\llama_vk\\llama-quantize.exe"
+  },
+  "models": [
+    {
+      "id": "granite-4.0-tiny-preview-q4_k_m",
+      "repo": "bartowski/ibm-granite_granite-4.0-tiny-preview-GGUF",
+      "filename": "ibm-granite_granite-4.0-tiny-preview-Q4_K_M.gguf",
+      "path": "C:\\Users\\Nkara\\models\\moe-lab\\ibm-granite_granite-4.0-tiny-preview-Q4_K_M.gguf",
+      "size_bytes": 4116041440,
+      "size_gb": 3.8334,
+      "sha256": "f9b6fc5ad2573a35d317d6a63cb4f3a6195f40d88a27afe8f2b21ef31a028332"
+    },
+    {
+      "id": "ornith-1.5-9b-q4_k_m",
+      "repo": "ornith-ai/Ornith-1.5-9B-GGUF",
+      "filename": "Ornith-1.5-9B-Q4_K_M.gguf",
+      "path": "C:\\Users\\Nkara\\models\\moe-lab\\Ornith-1.5-9B-Q4_K_M.gguf",
+      "size_bytes": 5780090816,
+      "size_gb": 5.3831,
+      "sha256": "70c112196e0b7023803c9762752e46d29e612a92c83f995bc3ba1ceb07e8fab6"
+    }
+  ]
+}
+
+
+### FILE: schema.json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ParetoBenchmarkRow",
+  "description": "Pareto row schema matching /digest",
+  "type": "object",
+  "required": [
+    "branch",
+    "model",
+    "quant_profile",
+    "pass_at_1",
+    "forced_rate",
+    "top_fault",
+    "peak_vram_mib",
+    "tok_per_s",
+    "timestamp"
+  ],
+  "properties": {
+    "branch": {
+      "type": "string",
+      "description": "Git branch or experiment identifier"
+    },
+    "model": {
+      "type": "string",
+      "description": "Model identifier"
+    },
+    "quant_profile": {
+      "type": "string",
+      "description": "Quantization profile or recipe name"
+    },
+    "pass_at_1": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 1.0,
+      "description": "Pass@1 accuracy"
+    },
+    "forced_rate": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 1.0,
+      "description": "GBNF forced-token rate"
+    },
+    "top_fault": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Most frequent failure mode"
+    },
+    "peak_vram_mib": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Peak VRAM usage in MiB"
+    },
+    "tok_per_s": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Generation throughput in tokens/second"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO-8601 UTC timestamp"
+    }
+  },
+  "additionalProperties": false
+}
+
+
+### FILE: models_matrix.json
+{
+  "schema_version": "1.0.0",
+  "source": "37-source Notebook research",
+  "hardware_envelope": {
+    "gpu": "RTX 5070",
+    "vram_total_gb": 12.0,
+    "vram_usable_gb": 11.4,
+    "system_ram_gb": 16.0
+  },
+  "models": [
+    {
+      "id": "granite-4.0-tiny",
+      "name": "Granite 4.0 Tiny",
+      "params": "7B-A1B",
+      "architecture": "Hybrid Mamba2 + GQA MoE",
+      "context_window": "128K",
+      "license": "Apache 2.0",
+      "estimated_vram_gb": 4.1,
+      "recommended_quant": "mixed IQ3_M/Q8",
+      "notes": "Compact hybrid SSM+MoE; protect ssm_ and ffn_gate_inp tensors."
+    },
+    {
+      "id": "lfm2-8b-a1b",
+      "name": "LFM2-8B-A1B",
+      "params": "8B-A1B",
+      "architecture": "Hybrid Conv/SSM + GQA MoE",
+      "context_window": "32K",
+      "license": "Apache 2.0",
+      "estimated_vram_gb": 5.0,
+      "recommended_quant": "mixed IQ4_XS/Q8",
+      "notes": "Low active parameter count with hybrid Conv/SSM blocks."
+    },
+    {
+      "id": "olmoe-1b-7b",
+      "name": "OLMoE-1B-7B",
+      "params": "6.9B-A1.3B",
+      "architecture": "Fine-grained MoE",
+      "context_window": "4K",
+      "license": "Apache 2.0",
+      "estimated_vram_gb": 3.7,
+      "recommended_quant": "mixed IQ4_XS/Q8",
+      "notes": "Fast fine-grained MoE baseline; 4K context limit."
+    },
+    {
+      "id": "deepseek-coder-v2-lite",
+      "name": "DeepSeek-Coder-V2-Lite",
+      "params": "16B-A2.4B",
+      "architecture": "DeepSeekMoE + MLA",
+      "context_window": "128K",
+      "license": "MIT",
+      "estimated_vram_gb": 9.2,
+      "recommended_quant": "IQ4_XS/Q8",
+      "notes": "Protect MLA attn_kv_b and expert routers at Q8_0/FP16."
+    },
+    {
+      "id": "moonlight-16b-a3b",
+      "name": "Moonlight-16B-A3B",
+      "params": "16B-A3B",
+      "architecture": "Fine-grained MoE",
+      "context_window": "32K",
+      "license": "Apache 2.0",
+      "estimated_vram_gb": 9.8,
+      "recommended_quant": "IQ4_XS/Q8",
+      "notes": "Near top of 11.4 GB usable VRAM envelope."
+    },
+    {
+      "id": "ornith-1.5-9b",
+      "name": "Ornith 1.5 9B",
+      "params": "9B",
+      "architecture": "Dense RL self-improved",
+      "context_window": "32K",
+      "license": "Apache 2.0",
+      "estimated_vram_gb": 6.8,
+      "recommended_quant": "Q4_K_M",
+      "benchmarks": {
+        "swe_bench": 70.6,
+        "terminal_bench": 46.2
+      },
+      "notes": "Strong dense coding/terminal baseline."
+    },
+    {
+      "id": "qwen3.5-9b",
+      "name": "Qwen3.5-9B",
+      "params": "9B",
+      "architecture": "Dense GQA",
+      "context_window": "32K",
+      "license": "Apache 2.0",
+      "estimated_vram_gb": 6.8,
+      "recommended_quant": "Q4_K_M",
+      "notes": "Dense GQA reference."
+    },
+    {
+      "id": "gemma-4-12b",
+      "name": "Gemma 4 12B",
+      "params": "12B",
+      "architecture": "Dense multimodal",
+      "context_window": "8K-32K",
+      "license": "Gemma",
+      "estimated_vram_gb": 8.6,
+      "recommended_quant": "IQ4_XS",
+      "flags": [
+        "XML-markup JSON tool-calling failures"
+      ],
+      "notes": "Flagged for XML-markup JSON tool-calling failures."
+    },
+    {
+      "id": "ternary-bonsai-2",
+      "name": "Ternary Bonsai 2",
+      "params": "1.58-bit BitLinear",
+      "architecture": "1.58-bit BitLinear",
+      "context_window": "TBD",
+      "license": "TBD",
+      "estimated_vram_gb": "1.2-5.5",
+      "recommended_quant": "1.58-bit native",
+      "notes": "Requires PrismML llama.cpp fork."
+    }
+  ]
+}
+
+
+### FILE: mule_spec.json
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MuleTaskBlockSpec",
+  "version": "1.0.0",
+  "license": "Apache-2.0",
+  "slots": {
+    "frame_id": {
+      "type": "string",
+      "pattern": "^0x[0-9a-fA-F]{4}$",
+      "description": "Hexadecimal frame identifier for execution tracking."
+    },
+    "time_slot": {
+      "type": "string",
+      "enum": ["SLOT_1_FETCH", "SLOT_2_ROUTE", "SLOT_3_EXECUTE", "SLOT_4_JUDGE", "SLOT_5_VERIFY"],
+      "description": "Deterministic hardware execution phase."
+    },
+    "subnet": {
+      "type": "string",
+      "pattern": "^10\\.[0-9]+\\.[0-9]+\\.0/24$",
+      "description": "Virtual network subnet isolating the scene boundary."
+    },
+    "op": {
+      "type": "string",
+      "description": "The atomic operation to execute."
+    },
+    "target": {
+      "type": "string",
+      "pattern": "^%[A-Z][a-zA-Z0-9]*$",
+      "description": "Unique scene node name prefixed with %."
+    },
+    "ref": {
+      "type": "string",
+      "pattern": "^10\\.[0-9]+\\.[0-9]+\\.[0-9]+$",
+      "description": "Virtual IP host address assigned to the target node."
+    },
+    "exclude": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Explicit negative constraints and anti-patterns forbidden in this frame."
+    }
+  },
+  "standard_exclusions": [
+    "untyped_variables",
+    "relative_paths_up_tree",
+    "cross_subnet_queries",
+    "freeform_code_blocks",
+    "synthetic_transactions"
+  ]
+}
+
+
+### FILE: adventurers.json
+{
+  "id": "adventurers",
+  "description": "Phase 18 (1.22.0) roaming NPC adventurers. Every spawn.every_ticks a few axiom:adventurer NPCs (at most spawn.max_total in the world, spawn.max_near_player around any one player) appear min_distance..max_distance blocks from a player in the overworld, on a road or trail block when one is found (spawn.road_blocks), else on open ground. Each has a random name (names), an archetype (archetypes: gear, health, combat style, preferred skin) and a skin variant (any 64x64 skin dropped into adventurer_skins/). Their nameplate shows the name, archetype and status, and a thought line. They walk route legs (walk), fight hostile monsters on sight (entity AI), camp and torch at night away from towns (camp), and in tavern hours (tavern.open..tavern.close) walk into a nearby town (through a fence gate when there is one) to a registered tavern, sit on a seat, order a drink, banter, and post a rumor note to the Tavern Rumor Board (a container by a sign reading rumors, else the barkeep's quests chest). Unhired adventurers despawn when no player is within spawn.despawn_distance. Click one for the menu: Hire for Expedition (hire: a silver coin a day, paid at dawn from the leader's inventory; they follow, fight alongside, follow into caves and take airship seats), Trade Supplies & Curios (trade), Ask for Rumors (rumors). Chat: @Name: follow / @Name: stop follow.",
+  "entity": "axiom:adventurer",
+  "property": "axiom:adventurers",
+  "id_property": "axiom:adventurer_id",
+  "dimension": "minecraft:overworld",
+  "tick_interval": 10,
+  "spawn": {
+    "every_ticks": 1200,
+    "chance": 0.5,
+    "max_total": 4,
+    "max_near_player": 2,
+    "min_distance": 24,
+    "max_distance": 48,
+    "despawn_distance": 96,
+    "tries": 8,
+    "scan_up": 8,
+    "scan_down": 12,
+    "road_blocks": [
+      "minecraft:grass_path",
+      "minecraft:dirt_path",
+      "minecraft:gravel",
+      "minecraft:cobblestone",
+      "minecraft:mossy_cobblestone",
+      "minecraft:stone_bricks",
+      "minecraft:coarse_dirt"
+    ]
+  },
+  "walk": {
+    "speed": 0.2,
+    "leg": [
+      16,
+      32
+    ],
+    "arrive": 2,
+    "road_samples": 6,
+    "fight_radius": 12,
+    "hostile_families": [
+      "monster"
+    ]
+  },
+  "camp": {
+    "night_start": 13000,
+    "night_end": 23000,
+    "town_radius": 64,
+    "torch": "minecraft:torch"
+  },
+  "tavern": {
+    "open": 12000,
+    "close": 18000,
+    "reach": 96,
+    "gate_radius": 24,
+    "gate_suffixes": [
+      "fence_gate"
+    ],
+    "beat_ticks": 400,
+    "board_tag": "RUMORS",
+    "board_item": "minecraft:paper",
+    "board_max": 6
+  },
+  "hire": {
+    "coin": "custom:coin_silver",
+    "per_day": 1,
+    "max_per_player": 2,
+    "follow_distance": 3,
+    "catch_up_distance": 24
+  },
+  "coins": {
+    "custom:coin_copper": 1,
+    "custom:coin_silver": 16,
+    "custom:coin_gold": 256
+  },
+  "trade": {
+    "sells": [
+      {
+        "item": "axiom:rope_coil",
+        "count": 2,
+        "price": [
+          "custom:coin_copper",
+          6
+        ]
+      },
+      {
+        "item": "axiom:healing_salve",
+        "count": 1,
+        "price": [
+          "custom:coin_copper",
+          10
+        ]
+      },
+      {
+        "item": "minecraft:empty_map",
+        "count": 1,
+        "price": [
+          "custom:coin_copper",
+          8
+        ]
+      },
+      {
+        "item": "minecraft:torch",
+        "count": 16,
+        "price": [
+          "custom:coin_copper",
+          4
+        ]
+      },
+      {
+        "item": "minecraft:arrow",
+        "count": 16,
+        "price": [
+          "custom:coin_copper",
+          6
+        ]
+      },
+      {
+        "item": "axiom:disc_the_iron_bell",
+        "count": 1,
+        "price": [
+          "custom:coin_silver",
+          3
+        ]
+      },
+      {
+        "item": "minecraft:music_disc_cat",
+        "count": 1,
+        "price": [
+          "custom:coin_gold",
+          1
+        ]
+      }
+    ],
+    "buys": [
+      {
+        "item": "minecraft:bone",
+        "count": 8,
+        "price": [
+          "custom:coin_copper",
+          2
+        ]
+      },
+      {
+        "item": "minecraft:rotten_flesh",
+        "count": 16,
+        "price": [
+          "custom:coin_copper",
+          2
+        ]
+      },
+      {
+        "item": "minecraft:gold_ingot",
+        "count": 1,
+        "price": [
+          "custom:coin_copper",
+          6
+        ]
+      },
+      {
+        "item": "minecraft:saddle",
+        "count": 1,
+        "price": [
+          "custom:coin_silver",
+          1
+        ]
+      },
+      {
+        "item": "minecraft:name_tag",
+        "count": 1,
+        "price": [
+          "custom:coin_silver",
+          1
+        ]
+      },
+      {
+        "item": "minecraft:diamond",
+        "count": 1,
+        "price": [
+          "custom:coin_silver",
+          2
+        ]
+      }
+    ]
+  },
+  "rumors": {
+    "probes": 10,
+    "distance": [
+      48,
+      160
+    ],
+    "depth": 48,
+    "dungeon_blocks": [
+      "minecraft:mob_spawner",
+      "minecraft:mossy_cobblestone"
+    ],
+    "templates": {
+      "cave": "A cave runs under the ground {dist} blocks {dir} of here, down near y {y}.",
+      "dungeon": "There's an old dungeon {dist} blocks {dir} of here, around y {y}. Bring torches.",
+      "bounty": "{name} was seen {dist} blocks {dir} of here. Someone's paying to see it dead.",
+      "monsters": "The wilds {dir} of here crawl with monsters after dark. Travel in daylight.",
+      "ruin": "{name} lies {dist} blocks {dir} of here, near y {y}. {guardian} guards its hoard."
+    },
+    "ruin_chance": 0.6
+  },
+  "archetypes": {
+    "ranger": {
+      "label": "Hooded Ranger",
+      "skin": "hooded_ranger",
+      "style": "ranged",
+      "event": "axiom:as_ranger",
+      "health": 30,
+      "props": {}
+    },
+    "knight": {
+      "label": "Ironclad Knight",
+      "skin": "ironclad_knight",
+      "style": "melee",
+      "event": "axiom:as_knight",
+      "health": 40,
+      "props": {
+        "offhand": "axiom:knight_shield"
+      }
+    },
+    "bard": {
+      "label": "Wandering Bard",
+      "skin": "wandering_bard",
+      "style": "melee",
+      "event": "axiom:as_bard",
+      "health": 30,
+      "props": {
+        "mainhand": "axiom:bard_lute"
+      }
+    },
+    "delver": {
+      "label": "Arcane Delver",
+      "skin": "arcane_delver",
+      "style": "ranged",
+      "event": "axiom:as_delver",
+      "health": 30,
+      "props": {
+        "mainhand": "axiom:delver_staff"
+      }
+    }
+  },
+  "names": {
+    "first": [
+      "Aldric",
+      "Brynn",
+      "Cedric",
+      "Dagny",
+      "Elowen",
+      "Fenwick",
+      "Garrick",
+      "Halla",
+      "Isolde",
+      "Jorund",
+      "Kestrel",
+      "Lysander",
+      "Maren",
+      "Nyx",
+      "Osric",
+      "Perrin",
+      "Quill",
+      "Rowan",
+      "Sigrid",
+      "Tamsin",
+      "Ulric",
+      "Vesna",
+      "Wren",
+      "Yorick"
+    ],
+    "epithets": [
+      "the Bold",
+      "Stormborn",
+      "Ashvale",
+      "of the Long Road",
+      "Ironhand",
+      "Quickstep",
+      "the Grey",
+      "Thornwood",
+      "Brightblade",
+      "Lanternjaw"
+    ]
+  },
+  "status": {
+    "roaming": "Travelling",
+    "fighting": "Fighting!",
+    "camping": "Camping",
+    "to_tavern": "Heading to the tavern",
+    "tavern": "At the tavern",
+    "following": "Retainer of {leader}",
+    "waiting": "Holding here for {leader}"
+  },
+  "lines": {
+    "roaming": [
+      "The road goes ever on.",
+      "Smells like rain.",
+      "Any monsters about?",
+      "My boots need mending."
+    ],
+    "fighting": [
+      "Have at you!",
+      "Back to the dark with you!",
+      "Stand fast!"
+    ],
+    "camping": [
+      "A fire and a torch. That'll do.",
+      "Quiet night, I hope.",
+      "Stars are out."
+    ],
+    "tavern": [
+      "One ale, barkeep!",
+      "A cider for the road.",
+      "To full purses and short roads!",
+      "Heard a good one from the north."
+    ],
+    "banter": [
+      "{other}, you look like you've earned a drink.",
+      "Business good, {other}?",
+      "{other}! Seen anything strange lately?"
+    ],
+    "following": [
+      "Lead on, {leader}.",
+      "Right behind you.",
+      "Mind your footing."
+    ],
+    "rumor": [
+      "Pinned a note to the board. Read it!",
+      "Left word on the rumor board."
+    ]
+  },
+  "text": {
+    "menu_title": "{name}, {label}",
+    "menu_body": "Status: {status}.",
+    "hire": "Hire for Expedition ({cost} silver a day)",
+    "pay": "Pay another day ({cost} silver)",
+    "follow": "Follow me",
+    "stop": "Wait here",
+    "dismiss": "Dismiss",
+    "trade": "Trade Supplies & Curios",
+    "rumor": "Ask for Rumors",
+    "close": "Close",
+    "hired": "§a{name} joins your party for {cost} silver a day, paid each dawn from your purse. Chat @{name}: follow or @{name}: stop follow.§r",
+    "no_coin": "§e{name} wants {cost} silver up front.§r",
+    "too_many": "§eYou already lead {max} retainers.§r",
+    "taken": "§e{name} already serves {leader}.§r",
+    "paid": "§a{name} is paid through day {day}.§r",
+    "left_unpaid": "§e{name} wasn't paid and leaves your party.§r",
+    "dismissed": "§7{name} salutes and heads off on their own.§r",
+    "died": "§c{name} has fallen.§r",
+    "following": "§a{name} follows you.§r",
+    "waiting": "§a{name} holds this spot.§r",
+    "not_yours": "§e{name} takes orders only from {leader}.§r",
+    "bought": "§aBought {count} {item} for {price}.§r",
+    "sold": "§aSold {count} {item} for {price}.§r",
+    "cant_afford": "§eYou can't afford that ({price}).§r",
+    "dont_have": "§eYou don't have {count} {item}.§r",
+    "no_rumor": "§7{name} shrugs: \"Nothing worth telling yet.\"§r",
+    "airship": "§b{name} takes a seat aboard.§r"
+  },
+  "props_note": "1.30.0: held 3D props (pack_RP/attachables/), equipped by each archetype's equipment loot table (never dropped): the Arcane Delver's crystal staff, the Wandering Bard's lute, the Ironclad Knight's shield in the off hand."
+}
+
+
+### FILE: airship.json
+{
+  "id": "airship",
+  "version": 1,
+  "description": "1.21.9 furnace-powered airships with a smooth entity flight rig. An axiom:airship_helm (rotatable; its facing is the ship's heading) joined to a player-built hull flies it. The hull is every block reached from the helm through faces, skipping air, natural terrain (terrain, terrain_suffixes) and rope segments, within max_size and max_blocks (flight.max_blocks for flight), with at least one furnace. Launch (fuelled): every hull block is recorded (type, block states, sign text), its chest / barrel / furnace contents move into axiom:airship_cargo entities, the blocks are cleared, and the ship flies as entities -- an axiom:airship_core at the helm, an axiom:airship_part per block (a cube, slab, post or small shape with a texture picked by part_textures), invisible solid axiom:airship_deck colliders under every top surface, and the cargo containers -- all moved every tick to origin + rotate(offset, yaw) with acceleration, inertia, a gentle hover bob, smooth climbs and smooth turning; riders on deck are carried. A tick's move is refused (and the ship stops) if any part would enter a block that isn't loaded air. Fuel: coal or charcoal (fuels) burned from the furnace cargo, hover_fuel_factor while idle; smoke and embers under the furnace. Out of fuel it sinks and anchors on touching down. Anchor (Build) mode snaps the ship to the nearest whole block and quarter turn where every block lands in loaded air (else it keeps flying and says so), and puts every block back with its turned states, container contents (cargo plus anything added in flight) and sign text. Ropes hang from an anchored ship's fences; launch reels them in. The skiff kit lays down a starter ship.",
+  "helm": "axiom:airship_helm",
+  "kit": "axiom:skiff_kit",
+  "max_size": [
+    48,
+    32,
+    48
+  ],
+  "max_blocks": 3500,
+  "terrain": [
+    "minecraft:dirt",
+    "minecraft:grass_block",
+    "minecraft:coarse_dirt",
+    "minecraft:podzol",
+    "minecraft:mycelium",
+    "minecraft:rooted_dirt",
+    "minecraft:mud",
+    "minecraft:stone",
+    "minecraft:deepslate",
+    "minecraft:tuff",
+    "minecraft:granite",
+    "minecraft:diorite",
+    "minecraft:andesite",
+    "minecraft:calcite",
+    "minecraft:sand",
+    "minecraft:red_sand",
+    "minecraft:sandstone",
+    "minecraft:red_sandstone",
+    "minecraft:gravel",
+    "minecraft:clay",
+    "minecraft:bedrock",
+    "minecraft:water",
+    "minecraft:flowing_water",
+    "minecraft:lava",
+    "minecraft:flowing_lava",
+    "minecraft:netherrack",
+    "minecraft:end_stone",
+    "minecraft:snow",
+    "minecraft:snow_layer",
+    "minecraft:ice",
+    "minecraft:packed_ice",
+    "minecraft:short_grass",
+    "minecraft:tall_grass",
+    "minecraft:fern",
+    "minecraft:large_fern",
+    "minecraft:deadbush"
+  ],
+  "terrain_suffixes": [
+    "_ore",
+    "_leaves",
+    "_slope"
+  ],
+  "skip": [
+    "axiom:rope_segment"
+  ],
+  "furnaces": [
+    "minecraft:furnace",
+    "minecraft:lit_furnace",
+    "minecraft:blast_furnace",
+    "minecraft:lit_blast_furnace"
+  ],
+  "fuels": {
+    "minecraft:coal": 1200,
+    "minecraft:charcoal": 1200,
+    "minecraft:coal_block": 10800
+  },
+  "hover_fuel_factor": 0.5,
+  "step_ticks": 8,
+  "rider_headroom": 3,
+  "min_y": -60,
+  "max_y": 300,
+  "attached_suffixes": [
+    "torch",
+    "lantern",
+    "ladder",
+    "_sign",
+    "_button",
+    "lever",
+    "_carpet",
+    "rail",
+    "_pressure_plate",
+    "_banner",
+    "flower_pot",
+    "redstone_wire",
+    "_candle",
+    "candle"
+  ],
+  "smoke": "minecraft:campfire_smoke_particle",
+  "ember": "minecraft:basic_flame_particle",
+  "sounds": {
+    "launch": "random.fizz",
+    "anchor": "random.anvil_land",
+    "blocked": "random.break",
+    "kit": "random.wood_click"
+  },
+  "skiff": {
+    "note": "The starter skiff, relative to the helm (the ship faces north): a 5 x 7 plank deck, fence rails with gaps amidships, a furnace and a chest by the helm, and a mast with a wool sail.",
+    "blocks": [
+      [
+        -2,
+        -1,
+        -3,
+        "minecraft:oak_planks"
+      ],
+      [
+        -1,
+        -1,
+        -3,
+        "minecraft:oak_planks"
+      ],
+      [
+        0,
+        -1,
+        -3,
+        "minecraft:oak_planks"
+      ],
+      [
+        1,
+        -1,
+        -3,
+        "minecraft:oak_planks"
+      ],
+      [
+        2,
+        -1,
+        -3,
+        "minecraft:oak_planks"
+      ],
+      [
+        -2,
+        -1,
+        -2,
+        "minecraft:oak_planks"
+      ],
+      [
+        -1,
+        -1,
+        -2,
+        "minecraft:oak_planks"
+      ],
+      [
+        0,
+        -1,
+        -2,
+        "minecraft:oak_planks"
+      ],
+      [
+        1,
+        -1,
+        -2,
+        "minecraft:oak_planks"
+      ],
+      [
+        2,
+        -1,
+        -2,
+        "minecraft:oak_planks"
+      ],
+      [
+        -2,
+        -1,
+        -1,
+        "minecraft:oak_planks"
+      ],
+      [
+        -1,
+        -1,
+        -1,
+        "minecraft:oak_planks"
+      ],
+      [
+        0,
+        -1,
+        -1,
+        "minecraft:oak_planks"
+      ],
+      [
+        1,
+        -1,
+        -1,
+        "minecraft:oak_planks"
+      ],
+      [
+        2,
+        -1,
+        -1,
+        "minecraft:oak_planks"
+      ],
+      [
+        -2,
+        -1,
+        0,
+        "minecraft:oak_planks"
+      ],
+      [
+        -1,
+        -1,
+        0,
+        "minecraft:oak_planks"
+      ],
+      [
+        0,
+        -1,
+        0,
+        "minecraft:oak_planks"
+      ],
+      [
+        1,
+        -1,
+        0,
+        "minecraft:oak_planks"
+      ],
+      [
+        2,
+        -1,
+        0,
+        "minecraft:oak_planks"
+      ],
+      [
+        -2,
+        -1,
+        1,
+        "minecraft:oak_planks"
+      ],
+      [
+        -1,
+        -1,
+        1,
+        "minecraft:oak_planks"
+      ],
+      [
+        0,
+        -1,
+        1,
+        "minecraft:oak_planks"
+      ],
+      [
+        1,
+        -1,
+        1,
+        "minecraft:oak_planks"
+      ],
+      [
+        2,
+        -1,
+        1,
+        "minecraft:oak_planks"
+      ],
+      [
+        -2,
+        -1,
+        2,
+        "minecraft:oak_planks"
+      ],
+      [
+        -1,
+        -1,
+        2,
+        "minecraft:oak_planks"
+      ],
+      [
+        0,
+        -1,
+        2,
+        "minecraft:oak_planks"
+      ],
+      [
+        1,
+        -1,
+        2,
+        "minecraft:oak_planks"
+      ],
+      [
+        2,
+        -1,
+        2,
+        "minecraft:oak_planks"
+      ],
+      [
+        -2,
+        -1,
+        3,
+        "minecraft:oak_planks"
+      ],
+      [
+        -1,
+        -1,
+        3,
+        "minecraft:oak_planks"
+      ],
+      [
+        0,
+        -1,
+        3,
+        "minecraft:oak_planks"
+      ],
+      [
+        1,
+        -1,
+        3,
+        "minecraft:oak_planks"
+      ],
+      [
+        2,
+        -1,
+        3,
+        "minecraft:oak_planks"
+      ],
+      [
+        -2,
+        0,
+        -3,
+        "minecraft:oak_fence"
+      ],
+      [
+        -1,
+        0,
+        -3,
+        "minecraft:oak_fence"
+      ],
+      [
+        0,
+        0,
+        -3,
+        "minecraft:oak_fence"
+      ],
+      [
+        1,
+        0,
+        -3,
+        "minecraft:oak_fence"
+      ],
+      [
+        2,
+        0,
+        -3,
+        "minecraft:oak_fence"
+      ],
+      [
+        -2,
+        0,
+        -2,
+        "minecraft:oak_fence"
+      ],
+      [
+        2,
+        0,
+        -2,
+        "minecraft:oak_fence"
+      ],
+      [
+        -2,
+        0,
+        -1,
+        "minecraft:oak_fence"
+      ],
+      [
+        2,
+        0,
+        -1,
+        "minecraft:oak_fence"
+      ],
+      [
+        -2,
+        0,
+        1,
+        "minecraft:oak_fence"
+      ],
+      [
+        2,
+        0,
+        1,
+        "minecraft:oak_fence"
+      ],
+      [
+        -2,
+        0,
+        2,
+        "minecraft:oak_fence"
+      ],
+      [
+        2,
+        0,
+        2,
+        "minecraft:oak_fence"
+      ],
+      [
+        -2,
+        0,
+        3,
+        "minecraft:oak_fence"
+      ],
+      [
+        -1,
+        0,
+        3,
+        "minecraft:oak_fence"
+      ],
+      [
+        0,
+        0,
+        3,
+        "minecraft:oak_fence"
+      ],
+      [
+        1,
+        0,
+        3,
+        "minecraft:oak_fence"
+      ],
+      [
+        2,
+        0,
+        3,
+        "minecraft:oak_fence"
+      ],
+      [
+        1,
+        0,
+        2,
+        "minecraft:furnace"
+      ],
+      [
+        -1,
+        0,
+        2,
+        "minecraft:chest"
+      ],
+      [
+        0,
+        0,
+        -1,
+        "minecraft:oak_fence"
+      ],
+      [
+        0,
+        1,
+        -1,
+        "minecraft:oak_fence"
+      ],
+      [
+        0,
+        2,
+        -1,
+        "minecraft:oak_fence"
+      ],
+      [
+        -1,
+        1,
+        -1,
+        "minecraft:white_wool"
+      ],
+      [
+        1,
+        1,
+        -1,
+        "minecraft:white_wool"
+      ],
+      [
+        -1,
+        2,
+        -1,
+        "minecraft:white_wool"
+      ],
+      [
+        1,
+        2,
+        -1,
+        "minecraft:white_wool"
+      ]
+    ]
+  },
+  "text": {
+    "launched": "\u00a7b{cls} aloft: {n} blocks, fuel {fuel} s. Use the helm (or the ship) to steer; Anchor to build.\u00a7r",
+    "anchored": "\u00a7aAnchored -- build mode. Every block is in place.\u00a7r",
+    "landed": "\u00a7aTouched down and anchored.\u00a7r",
+    "blocked": "\u00a7eBlocked -- the ship won't move into blocks.\u00a7r",
+    "no_fuel": "\u00a7cOut of fuel: the ship sinks to land. Put coal or charcoal in its furnace.\u00a7r",
+    "need_fuel": "\u00a7cNo fuel: put coal or charcoal in the ship's furnace.\u00a7r",
+    "no_furnace": "\u00a7cNo furnace in the hull: the airship needs a furnace or blast furnace for its burner.\u00a7r",
+    "too_big": "\u00a7cThe hull is too big (at most 48 x 32 x 48 blocks, 3500 blocks).\u00a7r",
+    "rope_flying": "\u00a7eAnchor the airship before hanging a rope from it.\u00a7r",
+    "kit_blocked": "\u00a7eNot enough clear space here for the skiff (7 long, 5 wide, 4 tall).\u00a7r",
+    "kit_placed": "\u00a7aSkiff laid down: put coal in its furnace and use the helm.\u00a7r",
+    "no_room": "\u00a7eNo clear space to anchor here: move the ship a little and try again.\u00a7r",
+    "too_big_flight": "\u00a7cHull too big to fly: {n} blocks, the limit is {max}. Remove {over} block(s) and try again.\u00a7r",
+    "seated": "\u00a7bAt the helm: W/S ahead and astern, A/D turn. Airship Controls: rise, sink, dock.\u00a7r",
+    "passenger": "\u00a7bYou take a seat. Airship Controls (in your hand): rise, sink or Dock & Hover.\u00a7r",
+    "no_seat": "\u00a7eNo free seat aboard.\u00a7r",
+    "level": "\u00a7bLevel off: holding still.\u00a7r",
+    "sinking": "\u00a7bSinking. Click the helm again to level off.\u00a7r",
+    "airborne": "\u00a7eAirborne! Use Airship Controls -> Dock & Hover to exit.\u00a7r",
+    "clamped": "\u00a7aFighter clamped to Frigate deck\u00a7r",
+    "unclamped": "\u00a7bFighter released from the Frigate deck.\u00a7r"
+  },
+  "flight": {
+    "max_blocks": 3000,
+    "max_speed": 0.25,
+    "climb": 0.12,
+    "accel": 0.01,
+    "yaw_rate": 3,
+    "sink": 0.06,
+    "particle_every_ticks": 4,
+    "snap_drift": 0.35,
+    "pilot_turn_threshold": 0.1,
+    "note": "1.21.14: a welded rigid hull flown from seats. The pilot's keys: W ahead, S astern, A / D turn left / right while held. Jump does nothing (it would dismount); climbing and sinking are menu orders. The camera never steers. Idle it holds dead still. Airborne, a rider Bedrock dismounts (Jump or Sneak) is put straight back in their seat; only Dock & Hover or touching down lets them off. The core and seats glide by velocity and face the bow (Minecraft yaw = ship yaw + 180); parts and cargo are placed each tick at origin + rotate(offset, yaw) with locked rotation.",
+    "key_threshold": 0.1,
+    "max_blocks_reinforced": 3500,
+    "spawn_batch": 400,
+    "spawn_note": "1.32.0: a launch spawns at most spawn_batch parts a tick; a big hull (a Frigate) holds still while the rest spawn over the next ticks, so 3,000 blocks lift off without one huge frame."
+  },
+  "entities": {
+    "core": "axiom:airship_core",
+    "part": "axiom:airship_part",
+    "seat": "axiom:airship_seat",
+    "cargo": "axiom:airship_cargo",
+    "tex_property": "axiom:part_tex",
+    "shape_property": "axiom:part_shape",
+    "tag": "axiom_airship"
+  },
+  "containers": [
+    "minecraft:chest",
+    "minecraft:trapped_chest",
+    "minecraft:barrel",
+    "minecraft:furnace",
+    "minecraft:lit_furnace",
+    "minecraft:blast_furnace",
+    "minecraft:lit_blast_furnace",
+    "minecraft:smoker",
+    "minecraft:hopper"
+  ],
+  "part_textures": {
+    "note": "In order: the first rule whose text is in the block id picks the texture index (the entity's texture list, pack_RP/entity/airship_part.entity.json); none: 0, the fallback timber.",
+    "textures": [
+      "textures/blocks/planks_spruce",
+      "textures/blocks/planks_oak",
+      "textures/blocks/planks_birch",
+      "textures/blocks/planks_big_oak",
+      "textures/blocks/log_oak",
+      "textures/blocks/wool_colored_white",
+      "textures/blocks/glass",
+      "textures/blocks/lantern",
+      "textures/blocks/furnace_front_off",
+      "textures/blocks/airship_helm_front",
+      "textures/blocks/barrel_side",
+      "textures/blocks/cobblestone",
+      "textures/blocks/iron_block",
+      "textures/blocks/planks_jungle",
+      "textures/blocks/planks_acacia",
+      "textures/blocks/airship_helm_wheel",
+      "textures/blocks/tinted_glass",
+      "textures/blocks/rope_dispenser_side"
+    ],
+    "rules": [
+      [
+        "tinted_glass",
+        16
+      ],
+      [
+        "ship_cannon",
+        12
+      ],
+      [
+        "bomb_bay",
+        12
+      ],
+      [
+        "airship_helm",
+        15
+      ],
+      [
+        "furnace",
+        8
+      ],
+      [
+        "smoker",
+        8
+      ],
+      [
+        "rope_dispenser",
+        17
+      ],
+      [
+        "lantern",
+        7
+      ],
+      [
+        "torch",
+        7
+      ],
+      [
+        "glass",
+        6
+      ],
+      [
+        "wool",
+        5
+      ],
+      [
+        "carpet",
+        5
+      ],
+      [
+        "_log",
+        4
+      ],
+      [
+        "_wood",
+        4
+      ],
+      [
+        "chest",
+        10
+      ],
+      [
+        "barrel",
+        10
+      ],
+      [
+        "dark_oak",
+        3
+      ],
+      [
+        "birch",
+        2
+      ],
+      [
+        "jungle",
+        13
+      ],
+      [
+        "acacia",
+        14
+      ],
+      [
+        "oak",
+        1
+      ],
+      [
+        "spruce",
+        0
+      ],
+      [
+        "cobble",
+        11
+      ],
+      [
+        "stone",
+        11
+      ],
+      [
+        "iron",
+        12
+      ]
+    ],
+    "shapes": [
+      [
+        "airship_helm",
+        5
+      ],
+      [
+        "_slab",
+        1
+      ],
+      [
+        "_fence",
+        2
+      ],
+      [
+        "_wall",
+        2
+      ],
+      [
+        "lantern",
+        3
+      ],
+      [
+        "torch",
+        3
+      ],
+      [
+        "_carpet",
+        4
+      ]
+    ],
+    "shape_names": [
+      "cube",
+      "slab",
+      "post",
+      "small",
+      "carpet",
+      "helm"
+    ]
+  },
+  "seats": {
+    "note": "1.21.14: launch puts an axiom:airship_seat on every stair, seat cushion or slab of the hull with nothing of the hull above it (up to max), then tops up to min with open deck spots behind and beside the helm (turned with the heading). Seats and the helm face the bow. sit_height: the seat's height above the block's bottom by kind.",
+    "blocks": [
+      "axiom:seat_cushion"
+    ],
+    "suffixes": [
+      "_stairs",
+      "_slab"
+    ],
+    "exclude": [
+      "double_slab"
+    ],
+    "max": 24,
+    "sit_height": {
+      "stairs": 0.5,
+      "slab": 0.5,
+      "cushion": 0.25,
+      "deck": 0
+    },
+    "min": 3
+  },
+  "telegraph": {
+    "item": "axiom:ship_telegraph",
+    "note": "1.21.14: every seated rider -- pilot and passengers -- gets Airship Controls in the selected hotbar slot (the item there moves to a free slot, or is held) and loses it, with the old item back, on docking or leaving the ship. Using it opens the Airship Helm form: Dock & Hover, Rise, Sink, Hold Still, then cruise and quarter turns. A plain click on the helm while seated toggles Hold Still and Sink."
+  },
+  "crew_leash": 16,
+  "plumes": {
+    "note": "Pass 2 Batch 2 (1.29.0):
+
+### FILE: bank.json
+{
+  "id": "bank",
+  "version": 1,
+  "description": "Town Bank exchange counter. Right-click a counter block holding an item the banker buys to exchange once; sneak + right-click to exchange as many times as you can afford (up to bulk_limit). Sneak + empty hand shows the rate sheet. Trades are compiled from trade_table, which stays the single source of truth (and remains a valid economy_trade_table for a future Banker villager).",
+  "counter_blocks": [
+    "minecraft:fletching_table"
+  ],
+  "counter_note": "Fletching tables are early-game (4 planks + 2 flint) and have no vanilla right-click action on Bedrock.",
+  "bulk_limit": 64,
+  "trade_table": "pack_BP/trading/banker_trades.json",
+  "unlisted": [
+    "axiom:witch_hex_vial"
+  ]
+}
+
+
+### FILE: builder.json
+{
+  "id": "builder",
+  "version": 1,
+  "description": "Phase 10 Builder / Mason. A stonecutter with a sign reading builder (line 1) and blueprint: <name> (line 2) on or beside it or its chest is a builder's yard instead of a lumberjack station. A sign or armor stand reading site within site_radius blocks marks the build's origin corner (0,0,0); the structure extends toward +x, +y and +z from it. While paid and loaded, the builder walks to each block's position and places one block every place_interval_ticks, taking its cost from the yard chest (the first affordable alternative). Blocks already in place are skipped, so re-checking a finished build repairs it. Phase 16.6: palette entries with a role (wall, trim, floor, ridge, roof, light, accent) take their block from the supply chest when a build starts (largest stack of building blocks for walls, logs / stripped / polished for trim, stairs / slabs / slopes for the roof...); staged structures go up in four stages (framing, walls, then the next morning scaffold and trusses, then roofing and trim), with scaffolding taken down and a finished sign at the end.",
+  "words": {
+    "builder": "BUILDER",
+    "blueprint": "BLUEPRINT",
+    "site": "SITE"
+  },
+  "place_interval_ticks": 40,
+  "site_radius": 32,
+  "site_y_below": 8,
+  "site_y_above": 16,
+  "site_columns_per_run": 200,
+  "reach": 4,
+  "speed": 0.2,
+  "scan_ahead": 64,
+  "replaceable": [
+    "minecraft:air",
+    "minecraft:short_grass",
+    "minecraft:tall_grass",
+    "minecraft:fern",
+    "minecraft:large_fern",
+    "minecraft:snow_layer",
+    "minecraft:deadbush",
+    "minecraft:vine",
+    "minecraft:water",
+    "minecraft:flowing_water"
+  ],
+  "bill_order": [
+    "minecraft:cobblestone",
+    "minecraft:oak_log",
+    "minecraft:oak_planks",
+    "minecraft:ladder",
+    "minecraft:oak_fence",
+    "minecraft:torch",
+    "minecraft:coal",
+    "minecraft:charcoal",
+    "minecraft:glass_pane",
+    "minecraft:glass",
+    "minecraft:oak_slab",
+    "minecraft:oak_stairs",
+    "minecraft:white_wool"
+  ],
+  "particle": "minecraft:villager_happy",
+  "bell": "minecraft:bell",
+  "bell_radius": 16,
+  "bell_sound": "block.bell.hit",
+  "chime_sound": "random.levelup",
+  "bubbles": {
+    "building": "Building {structure}...",
+    "need": "§c💭 \"Need more materials...\"",
+    "complete": "§aConstruction Complete!",
+    "complete_seconds": 10
+  },
+  "status": {
+    "no_blueprint": "§7Waiting for a blueprint sign",
+    "unknown_blueprint": "§cUnknown blueprint: {name}",
+    "no_site": "§7Looking for a site marker",
+    "done": "§a{structure} built"
+  },
+  "palette": {
+    "C": {
+      "block": "minecraft:cobblestone",
+      "cost": [
+        {
+          "minecraft:cobblestone": 1
+        }
+      ],
+      "sound": "use.stone"
+    },
+    "L": {
+      "block": "minecraft:oak_log",
+      "cost": [
+        {
+          "minecraft:oak_log": 1
+        }
+      ],
+      "sound": "use.wood"
+    },
+    "P": {
+      "block": "minecraft:oak_planks",
+      "cost": [
+        {
+          "minecraft:oak_planks": 1
+        }
+      ],
+      "sound": "use.wood"
+    },
+    "H": {
+      "block": "minecraft:ladder",
+      "states": {
+        "facing_direction": 3
+      },
+      "cost": [
+        {
+          "minecraft:oak_planks": 1
+        },
+        {
+          "minecraft:ladder": 1
+        }
+      ],
+      "sound": "use.wood"
+    },
+    "F": {
+      "block": "minecraft:oak_fence",
+      "cost": [
+        {
+          "minecraft:oak_planks": 2
+        },
+        {
+          "minecraft:oak_fence": 1
+        }
+      ],
+      "sound": "use.wood"
+    },
+    "T": {
+      "block": "minecraft:torch",
+      "cost": [
+        {
+          "minecraft:torch": 1
+        },
+        {
+          "minecraft:coal": 1
+        },
+        {
+          "minecraft:charcoal": 1
+        }
+      ],
+      "sound": "use.wood"
+    },
+    "G": {
+      "block": "minecraft:glass_pane",
+      "cost": [
+        {
+          "minecraft:glass_pane": 1
+        },
+        {
+          "minecraft:glass": 1
+        }
+      ],
+      "sound": "use.stone"
+    },
+    "W": {
+      "role": "wall",
+      "block": "minecraft:cobblestone",
+      "cost": [
+        {
+          "minecraft:cobblestone": 1
+        }
+      ],
+      "sound": "use.stone"
+    },
+    "R": {
+      "role": "trim",
+      "block": "minecraft:oak_log",
+      "cost": [
+        {
+          "minecraft:oak_log": 1
+        }
+      ],
+      "sound": "use.wood"
+    },
+    "D": {
+      "role": "floor",
+      "block": "minecraft:oak_planks",
+      "cost": [
+        {
+          "minecraft:oak_planks": 1
+        }
+      ],
+      "sound": "use.wood"
+    },
+    "K": {
+      "role": "ridge",
+      "block": "minecraft:oak_slab",
+      "cost": [
+        {
+          "minecraft:oak_slab": 1
+        }
+      ],
+      "sound": "use.wood",
+      "states": {
+        "minecraft:vertical_half": "bottom"
+      }
+    },
+    ">": {
+      "role": "roof",
+      "block": "minecraft:oak_stairs",
+      "cost": [
+        {
+          "minecraft:oak_stairs": 1
+        }
+      ],
+      "sound": "use.wood",
+      "dir": "east"
+    },
+    "<": {
+      "role": "roof",
+      "block": "minecraft:oak_stairs",
+      "cost": [
+        {
+          "minecraft:oak_stairs": 1
+        }
+      ],
+      "sound": "use.wood",
+      "dir": "west"
+    },
+    "v": {
+      "role": "roof",
+      "block": "minecraft:oak_stairs",
+      "cost": [
+        {
+          "minecraft:oak_stairs": 1
+        }
+      ],
+      "sound": "use.wood",
+      "dir": "south"
+    },
+    "^": {
+      "role": "roof",
+      "block": "minecraft:oak_stairs",
+      "cost": [
+        {
+          "minecraft:oak_stairs": 1
+        }
+      ],
+      "sound": "use.wood",
+      "dir": "north"
+    },
+    "e": {
+      "role": "roof",
+      "block": "minecraft:oak_stairs",
+      "cost": [
+        {
+          "minecraft:oak_stairs": 1
+        }
+      ],
+      "sound": "use.wood",
+      "dir": "east",
+      "upside": true
+    },
+    "o": {
+      "role": "roof",
+      "block": "minecraft:oak_stairs",
+      "cost": [
+        {
+          "minecraft:oak_stairs": 1
+        }
+      ],
+      "sound": "use.wood",
+      "dir": "west",
+      "upside": true
+    },
+    "s": {
+      "role": "roof",
+      "block": "minecraft:oak_stairs",
+      "cost": [
+        {
+          "minecraft:oak_stairs": 1
+        }
+      ],
+      "sound": "use.wood",
+      "dir": "south",
+      "upside": true
+    },
+    "n": {
+      "role": "roof",
+      "block": "minecraft:oak_stairs",
+      "cost": [
+        {
+          "minecraft:oak_stairs": 1
+        }
+      ],
+      "sound": "use.wood",
+      "dir": "north",
+      "upside": true
+    },
+    "U": {
+      "role": "light",
+      "block": "minecraft:torch",
+      "cost": [
+        {
+          "minecraft:torch": 1
+        },
+        {
+          "minecraft:coal": 1
+        },
+        {
+          "minecraft:charcoal": 1
+        }
+      ],
+      "sound": "use.wood"
+    },
+    "A": {
+      "role": "accent",
+      "block": "minecraft:white_wool",
+      "cost": [
+        {
+          "minecraft:white_wool": 1
+        }
+      ],
+      "sound": "use.cloth"
+    }
+  },
+  "structures": {
+    "watchtower": {
+      "name": "Watchtower",
+      "aliases": [
+        "WATCHTOWER",
+        "TOWER",
+        "WATCH TOWER"
+      ],
+      "note": "5x5 cobblestone foundation; 8-block oak log stilts at the corners plus a log spine carrying the ladder shaft; oak plank platform (ladder hole at x2 z1) ringed by oak fences; a torch on the far corner post. The platform top is 10 blocks up: a guard Target Block placed there is a Phase 9 watchtower.",
+      "size": [
+        5,
+        12,
+        5
+      ],
+      "layers": [
+        {
+          "rows": [
+            "CCCCC",
+            "CCCCC",
+            "CCCCC",
+            "CCCCC",
+            "CCCCC"
+          ]
+        },
+        {
+          "rows": [
+            "L.L.L",
+            "..H..",
+            ".....",
+            ".....",
+            "L...L"
+          ],
+          "repeat": 8
+        },
+        {
+          "rows": [
+            "PPPPP",
+            "PPHPP",
+            "PPPPP",
+            "PPPPP",
+            "PPPPP"
+          ]
+        },
+        {
+          "rows": [
+            "FFFFF",
+            "F...F",
+            "F...F",
+            "F...F",
+            "FFFFF"
+          ]
+        },
+        {
+          "rows": [
+            ".....",
+            ".....",
+            ".....",
+            ".....",
+            "....T"
+          ]
+        }
+      ]
+    },
+    "cottage": {
+      "name": "Stone Cottage",
+      "aliases": [
+        "COTTAGE",
+        "STONE COTTAGE",
+        "HOUSE"
+      ],
+      "note": "5x5 cobblestone walls 3 high with a 1x2 door opening in the front (z0) wall, glass pane windows in both side walls, and a flat oak plank roof.",
+      "size": [
+        5,
+        4,
+        5
+      ],
+      "layers": [
+        {
+          "rows": [
+            "CC.CC",
+            "C...C",
+            "C...C",
+            "C...C",
+            "CCCCC"
+          ]
+        },
+        {
+          "rows": [
+            "CC.CC",
+            "C...C",
+            "G...G",
+            "C...C",
+            "CCCCC"
+          ]
+        },
+        {
+          "rows": [
+            "CCCCC",
+            "C...C",
+            "C...C",
+            "C...C",
+            "CCCCC"
+          ]
+        },
+        {
+          "rows": [
+            "PPPPP",
+            "PPPPP",
+            "PPPPP",
+            "PPPPP",
+            "PPPPP"
+          ]
+        }
+      ]
+    },
+    "waystation": {
+      "name": "Rail Waystation",
+      "aliases": [
+        "WAYSTATION",
+        "STATION",
+        "RAIL STATION"
+      ],
+      "note": "Phase 16.6. An open platform either side of a 2-wide gap (columns 3-4) that straddles a 2x2 wide-gauge track running north-south; posts, lights and a slab canopy. Roles: floor, trim, ridge, light from the supply chest.",
+      "staged": true,
+      "size": [
+        8,
+        5,
+        7
+      ],
+      "layers": [
+        {
+          "rows": [
+            "DDD..DDD",
+            "DDD..DDD",
+            "DDD..DDD",
+            "DDD..DDD",
+            "DDD..DDD",
+            "DDD..DDD",
+            "DDD..DDD"
+          ]
+        },
+        {
+          "rows": [
+            "R.R..R.R",
+            "........",
+            "........",
+            "U......U",
+            "........",
+            "........",
+            "R.R..R.R"
+          ]
+        },
+        {
+          "rows": [
+            "R.R..R.R",
+            "........",
+            "........",
+            "........",
+            "........",
+            "........",
+            "R.R..R.R"
+          ],
+          "repeat": 2
+        },
+        {
+          "rows": [
+            "KKK..KKK",
+            "KKK..KKK",
+            "KKK..KKK",
+            "KKK..KKK",
+            "KKK..KKK",
+            "KKK..KKK",
+            "KKK..KKK"
+          ]
+        }
+      ]
+    },
+    "grand_depot": {
+      "name": "Grand Depot",
+      "aliases": [
+        "GRAND DEPOT",
+        "DEPOT"
+      ],
+      "note": "Phase 16.6. A walled waiting hall (left) with a gabled roof and an open canopied platform (right), either side of a 2-wide track gap (columns 5-6).",
+      "staged": true,
+      "size": [
+        12,
+        7,
+        9
+      ],
+      "layers": [
+        {
+          "rows": [
+            "DDDDD..DDDDD",
+            "DDDDD..DDDDD",
+            "DDDDD..DDDDD",
+            "DDDDD..DDDDD",
+            "DDDDD..DDDDD",
+            "DDDDD..DDDDD",
+            "DDDDD..DDDDD",
+            "DDDDD..DDDDD",
+            "DDDDD..DDDDD"
+          ]
+        },
+        {
+          "rows": [
+            "RW.WR..R...R",
+            "W...W.......",
+            "W...W.......",
+            "W...W..U....",
+            "W...W.......",
+            "W...W.......",
+            "W...W..U....",
+            "W...W.......",
+            "RWWWR..R...R"
+          ]
+        },
+        {
+          "rows": [
+            "RWGWR..R...R",
+            "W...W.......",
+            "W...W.......",
+            "G...G.......",
+            "W...W.......",
+            "G...G.......",
+            "W...W.......",
+            "W...W.......",
+            "RWWWR..R...R"
+          ]
+        },
+        {
+          "rows": [
+            "RWWWR..R...R",
+            "W...W.......",
+            "W...W.......",
+            "W...W.......",
+            "W...W.......",
+            "W...W.......",
+            "W...W.......",
+            "W...W.......",
+            "RWWWR..R...R"
+          ]
+        },
+        {
+          "rows": [
+            ">WWW<..KKKKK",
+            ">...<..KKKKK",
+            ">...<..KKKKK",
+            ">...<..KKKKK",
+            ">...<..KKKKK",
+            ">...<..KKKKK",
+            ">...<..KKKKK",
+            ">...<..KKKKK",
+            ">WWW<..KKKKK"
+          ]
+        },
+        {
+          "rows": [
+            ".>W<........",
+            ".>.<........",
+            ".>.<........",
+            ".>.<........",
+            ".>.<........",
+            ".>.<........",
+            ".>.<........",
+            ".>.<........",
+            ".>W<........"
+          ]
+        },
+        {
+          "rows": [
+            "..K.........",
+            "..K.........",
+            "..K.........",
+            "..K.........",
+            "..K.........",
+            "..K.........",
+            "..K.........",
+            "..K.........",
+            "..K........."
+          ]
+        }
+      ]
+    },
+    "gambrel_barn": {
+      "name": "Gambrel Barn",
+      "aliases": [
+        "GAMBREL BARN",
+        "BARN",
+        "GAMBREL"
+      ],
+      "note": "Phase 16.6. A barn with a gambrel roof: a steep lower slope, then a shallow upper one to the ridge. Good for stables and tall taverns.",
+      "staged": true,
+      "size": [
+        7,
+        7,
+        6
+      ],
+      "layers": [
+        {
+          "rows": [
+            "DDDDDDD",
+            "DDDDDDD",
+            "DDDDDDD",
+            "DDDDDDD",
+            "DDDDDDD",
+            "DDDDDDD"
+          ]
+        },
+        {
+          "rows": [
+            "RWW.WWR",
+            "W.....W",
+            "WU...UW",
+            "W.....W",
+            "W.....W",
+            "RWWWWWR"
+          ]
+        },
+        {
+          "rows": [
+            "RWW.WWR",
+            "W.....W",
+            "G.....G",
+            "G.....G",
+            "W.....W",
+            "RWWWWWR"
+          ]
+        },
+        {
+          "rows": [
+            "RWWWWWR",
+            "W.....W",
+            "W.....W",
+            "W.....W",
+            "W.....W",
+            "RWWWWWR"
+          ]
+        },
+        {
+          "rows": [
+            ">WWWWW<",
+            ">.....<",
+            ">.....<",
+            ">.....<",
+            ">.....<",
+            ">WWWWW<"
+          ]
+        },
+        {
+          "rows": [
+            ".>WWW<.",
+            ".>...<.",
+            ".>...<.",
+            ".>...<.",
+            ".>...<.",
+            ".>WWW<."
+          ]
+        },
+        {
+          "rows": [
+            "..>K<..",
+            "..>K<..",
+            "..>K<..",
+            "..>K<..",
+            "..>K<..",
+            "..>K<.."
+          ]
+        }
+      ]
+    },
+    "cross_gable": {
+      "name": "Cross-Gable House",
+      "aliases": [
+        "CROSS GABLE",
+        "CROSS-GABLE",
+        "GABLE HOUSE"
+      ],
+      "note": "Phase 16.6. A house whose main gable runs east-west with a second gabled wing crossing it at the back (a T-shaped roof).",
+      "staged": true,
+      "size": [
+        7,
+        7,
+        7
+      ],
+      "layers": [
+        {
+          "rows": [
+            "DDDDDDD",
+            "DDDDDDD",
+            "DDDDDDD",
+            "DDDDDDD",
+            "DDDDDDD",
+            "..DDD..",
+            "..DDD.."
+          ]
+        },
+        {
+          "rows": [
+            "RWW.WWR",
+            "W.....W",
+            "WU....W",
+            "W.....W",
+            "RW...WR",
+            "..W.W..",
+            "..WWW.."
+          ]
+        },
+        {
+          "rows": [
+            "RWG.GWR",
+            "W.....W",
+            "G.....G",
+            "W.....W",
+            "RW...WR",
+            "..G.G..",
+            "..WWW.."
+          ]
+        },
+        {
+          "rows": [
+            "RWWWWWR",
+            "W.....W",
+            "W.....W",
+            "W.....W",
+            "RW...WR",
+            "..W.W..",
+            "..WWW.."
+          ]
+        },
+        {
+          "rows": [
+
+
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[TOOL_OUTPUT] M benchmarks/schema.json
+0
+[AGENT_TURN] assistant: Working tree has 1 modified file; 0 llama-server PIDs active.
+[AGENT_TURN] user: Check git status and verify llama-server is not running.
+[TOOL_CALL] run_command(CommandLine='git status -s; @(Get-Process llama-server -ErrorAction SilentlyContinue).Count')
+[T
+### FILE: README.md
+# ai-local-model-moe-research-and-tool-repo
+
+Local-first shared knowledge and tooling repository for our sub-20B MoE and hybrid-SSM quantization lab.
+Designed so Claude, Antigravity CLI, Gemini, and local RAG2 (`127.0.0.1:8768`) all read from one verified source of truth.
+
+## Hardware Envelope
+
+- **GPU:** NVIDIA RTX 5070 (12 GB VRAM / ~11.4 GB usable)
+- **System RAM:** 16 GB
+- **OS:** Windows 11 / Ubuntu
+
+## Read-Only Integration Contract
+
+This repository is strictly decoupled from runtime and evaluation repos. Do **not** mutate:
+- `mule-protocol` (`3f293a5`): Gauntlet evaluator + GBNF forced-token rate measurement.
+- `engine-telemetry-bus` (`ab2abd0`): SQLite WAL / Active-RAG / `L2_GATE` ShopTickets.
+
+## Current Live Baseline
+
+- `bedrock-forge-2` at `193d24a`
+- `qwen-forge-v1` text GGUF locked on `mesh_mirror` (`1.0`, `forced=0.0`)
+
+## Repository Structure
+
+- [`research/models_matrix.json`](research/models_matrix.json) — Structured specs for candidate sub-20B MoE, hybrid-SSM, dense, and ternary models.
+- [`recipes/`](recipes/) — Mixed-precision `--tensor-type` quantization recipes and Windows CLI length workaround notes.
+- [`calibration/build_corpus.md`](calibration/build_corpus.md) — `llama-imatrix` domain corpus recipe.
+- [`benchmarks/schema.json`](benchmarks/schema.json) — Pareto row JSON schema matching `/digest`.
+- [`scripts/README.md`](scripts/README.md) — Read-only Gauntlet invocation and mandatory single-slot GPU teardown rules.
+
+
+### FILE: build_corpus.md
+# `llama-imatrix` Domain Corpus Recipe
+
+Calibration corpus composition for importance-matrix (`llama-imatrix`) generation on sub-20B MoE and hybrid-SSM models:
+
+- **35%** Polyglot code (Python, Rust, TypeScript, C++, Go)
+- **25%** Structured JSON / YAML / SQL (`Pure Steel`)
+- **25%** Multi-turn agent & terminal logs
+- **15%** Technical documentation
+
+## Notes
+
+- Keep samples representative of actual tool-calling, GBNF-constrained JSON, and multi-turn CLI agent workloads.
+- Avoid synthetic padding or repetitive boilerplate that skews router/expert activation statistics.
+
+
+### FILE: README.md
+# Scripts & Evaluation Contract
+
+## Read-Only Gauntlet Invocation
+
+- Evaluation is executed against `mule-protocol` (`3f293a5`) in **read-only** mode.
+- Never modify `mule-protocol`, `engine-telemetry-bus`, or `bedrock-forge-2` from scripts in this repository.
+- Record outputs conforming to [`../benchmarks/schema.json`](../benchmarks/schema.json).
+
+## Mandatory Single-Slot GPU Teardown
+
+- Target hardware is a single RTX 5070 (12 GB VRAM / ~11.4 GB usable).
+- Before and after every benchmark or quantization run, enforce a **mandatory single-slot GPU teardown** to **0 `llama-server` PIDs** so no stale server holds VRAM.
+
+
+### FILE: README.md
+# mule-protocol
+
+Make a local 14B-32B model fill a fixed slot template, and **deterministically reject anything else**.
+
+```
+  model text ──► constrained decoding ──► MuleValidator ──► block | rejection
+                  (layer 1: grammar)       (layer 2: authority)
+```
+
+Model output is not deterministic. Validation is. Nothing leaves `validate_raw` unless it passes.
+
+## Quickstart
+```bash
+pip install -e ".[dev]"
+python -m mule.selftest        # no GPU needed
+pytest
+```
+```python
+from mule import MuleValidator
+from mule.constrain import to_json_schema, to_gbnf
+from mule.prompt import build_messages
+
+ok, block, errors = MuleValidator().validate_raw(model_text)
+```
+`block` is `{}` unless `ok`. Pass `expect={"target": ..., "ref": ...}` to force the model to echo harness values.
+
+## What gets rejected
+Markdown fences, preamble/trailing text, `<think>` blocks, newlines/tabs, non-ASCII, backslash escapes,
+duplicate keys, extra keys, NaN/Infinity/floats, bool-as-int, bad IPs (leading zeros, octets > 255),
+`ref` outside `subnet`, oversize input.
+
+## Runtimes
+| Backend | Constraint | Helper |
+|---|---|---|
+| Ollama | `format` = JSON schema | `build_payload("ollama", ...)` |
+| vLLM / LM Studio | `response_format` json_schema | `build_payload("openai", ...)` |
+| llama.cpp server | `grammar` = GBNF | `build_payload("llamacpp", ...)` |
+
+Gemma has no system role: use `build_messages(..., fold_system=True)`.
+Qwen3: thinking is switched off in the payload; the validator rejects `<think>` anyway.
+
+## Scope
+Syntax only. Registry existence and subnet isolation live in `engine-telemetry-bus`.
+
+
+### FILE: SOP.md
+# Forge 2 Standard Operating Procedure (SOP)
+
+Authoritative for every agent (Claude Code, Antigravity, any Forge 2 session) before touching any Bedrock project.
+`forge_guide` and `forge_status` return this file's rules; `RAG 2` serves it at `http://127.0.0.1:8768/`. If this file and a habit disagree, this file wins.
+
+## 1. Architecture & single source of truth
+- Content comes from deterministic generator scripts (`make_art.py`, `gen_content.py`, `extract_airship.py`, or the repo's equivalents). Change the generator or its data table, regenerate, never the output.
+- Every generator has a `--check` mode that must report "up to date" (idempotent) before a build. Re-running a generator must leave unchanged files byte-identical.
+- Never hand-edit generator-owned files in `pack_BP/` or `pack_RP/`. Hand-written files (manifests, `scripts/*.js`) are listed in each repo's `CLAUDE.md`.
+- Read the repo's `CLAUDE.md` first; it records what its generators own.
+- Keep `engine-telemetry-bus` SQLite WAL checkpoints (`SLOT_4_JUDGE`, `SLOT_5_RELEASE`) and `RAG 2` (`http://127.0.0.1:8768/`) synchronized: after changing rules, topology or tool contracts, re-index RAG 2 from `mule-protocol` (`tools/index_rag2_topology.py`) and confirm the manifest answers.
+- All mutating Forge operations go through `bus.Bus.run`; writes stay inside the resolved project root (PathGuard). Never invent paths.
+
+## 2. Marketplace-grade pixel art & PBR (16x16 / 32x32 + `_mers.png`)
+- 5-6 tonal steps per material: deep crevice/outline shadow, mid-tone grain or plates, sunlit top-left bevel, organic knots/accents (plus a specular where the material has one).
+- Items and icons get a crisp 1px dark outline, `#1E2229`.
+- Seamless wrap on both axes: build bark, stone, foliage and metal from whole-number periodic harmonics (`2*pi*k*coord/size`, integer `k`) or wrapped (`% size`) coordinates. Zero horizontal mid-block seam at `y = size/2`.
+- Custom leaves: `"render_method": "alpha_test"`; layered serrated boughs (6-11 px), midribs, shadow pockets, and 20-25% clustered `alpha == 0` cutouts (gaps in groups, never pinholes).
+- Every hero block, item, weapon, log and leaf texture has a tuned 4-channel `_mers.png` (R = metalness, G = emissivity, B = roughness, A = subsurface) and a `.texture_set.json`. Gleam (resin, frost, mineral veins) is subtle; crevices stay deep matte.
+- Self-inspect before packaging: view an enlarged (nearest-neighbour) contact sheet, a 2x vertically tiled copy of each wrapping texture, and measure row-to-row continuity at `y = size/2` and at the wrap edge.
+
+## 3. Bedrock engine & Marketplace compliance
+- Valid Bedrock identifiers only (`minecraft:dirt_with_roots`). Check particle ids against the installed vanilla list; use safe ones (`minecraft:lava_particle`, `minecraft:critical_hit_emitter`). Check sound event ids the same way.
+- Block model bounds within 30 px; blocks without `minecraft:geometry` need a `blocks.json` entry.
+- Every texture key referenced by a block/item exists in `terrain_texture.json` / `item_texture.json` and has a PNG. A missing key shows as the `?` fallback block: zero tolerated.
+- Custom ticking blocks must not rely on the tick alone: persist their locations with `world.setDynamicProperty` / `world.getDynamicProperty` and drive them from an interval plus placement/interaction fallbacks.
+- Stable script APIs only (no `-beta`). Recipes at most 3x3 with `unlock` arrays.
+- Never claim in-game behaviour that was not run in game. In-game "Verified" boxes are ticked only by the human.
+
+## 4. Release, versioning & verification loop
+1. Regenerate, then run every `--check` guard.
+2. Run `validate.py` (including archive inspection after packaging).
+3. Run all test suites (`pytest -q`, `node --test`).
+4. Build with the bump flag (`-Bump`) so the `UUID + version` pair is new; Bedrock skips or cache-collides on duplicates. Bump header, modules and dependencies in both manifests.
+5. Commit, push to `origin main`, confirm remote head equals local head.
+6. Select the archive in Explorer: `explorer.exe /select,"<path>.mcaddon"` (exit code 1 is normal).
+7. Record CLI generator/validator/packaging runs (`gen_content.py`, `make_art.py`, `validate.py`, `build_pack.ps1`) into the Forge Scrapyard via `C:\Users\Nkara\bedrock-forge-2\.venv\Scripts\python.exe C:\Users\Nkara\bedrock-forge-2\scripts\record_cli_step.py --run -- <cmd>` (Antigravity) or the `PostToolUse` hook (Claude Code).
+If any step fails, fix the root cause and restart from that step. Never package or open a stale archive.
+
+## 5. NEGATIVE RULES: what we never do
+- NEVER use cheap periodic patterns on wood bark, foliage, stone or metal: no `(x + y) % k` formulas, checkerboards, diagonal step stripes, brick-step formulas or uniform polka-dot grids.
+- NEVER ship flat single-colour fills, muddy noisy pixel blobs, or repetitive stamped slashes.
+- NEVER allow a horizontal mid-block seam (a `y = 16` split) on logs or walls.
+- NEVER render foliage as opaque cubes (`render_method: opaque`) or as a uniform 1 px pinhole grid.
+- NEVER use Java Edition ids (`minecraft:rooted_dirt`), broken vanilla particle emitters (`electric_spark_emitter` / `electric_spark`), or unverified scripting workarounds (`getRedstonePower()`).
+- NEVER hand-edit generator-owned files in `pack_BP/` or `pack_RP/`.
+- NEVER leave dead files, lang keys, recipes, loot tables or textures behind when removing a rejected feature or item.
+- NEVER deliver an unbumped or unvalidated `.mcaddon`, and NEVER package a stale one after a failed step.
+- NEVER call offline local vision/LLM endpoints (`127.0.0.1:8081`, `gemma-4-26B-A4B`, `DeepSeek`) during deterministic Forge builds. Builds, art generation, validation and packaging are pure CPU.
+- NEVER put user names, emails or project details into requests to external services.
+- NEVER rely on a single global `lighting/global.json` (or `color_grading/color_grading.json`) to restyle vanilla biomes: since 1.21.90 vanilla per-biome settings win unless `biomes/<biome>.client_biome.json` binds the pack's identifiers.
+- NEVER expect held or dropped items to emit light natively: dynamic light means `@minecraft/server` placing and removing invisible light blocks at eye level: custom coloured blocks (no cubes, `collision_box`/`selection_box` false, `light_dampening` 0, `minecraft:replaceable`, registered as `point_light`) in air, vanilla `minecraft:light_block_<n>` only in water, with every placed position persisted and cleaned up (zero orphans).
+- NEVER flood a pack with dozens of `point_light` entries (budget: 32 entries per `local_lighting.json`; script-moved dynamic light blocks count, and are capped at one per player plus a fixed number of dropped items) or with dense particle loops (budget: one player-centred emitter, 8-12 block radius, at most 6 particles per player per second).
+- NEVER write custom HLSL/GLSL, `material.bin` or hardware-RTX (`BetterRTX`, `"capabilities": ["raytraced"]`) content for a Vibrant Visuals pack; it is JSON configuration on the deferred pipeline only.
+- NEVER use the deprecated `point_lights/global.json`; local lights live in `local_lighting/local_lighting.json`.
+- NEVER name both `normal` and `heightmap` in one `.texture_set.json`: Bedrock logs a CONTENT_ERROR and ignores the whole set (MERS included). Wire one relief layer (`pbr_painter` default: `normal`, Sobel-filtered from the heightmap).
+- NEVER override vanilla `.texture_set.json` files without a shipped `"color"` texture: a set whose `color` PNG is not in the pack (wet-stone, ore-glint, SSS or mob-eye overrides of vanilla blocks/mobs) logs content errors and can blank the vanilla texture. Ship the colour PNG too, or do not override (`model_validate` refuses a set with a missing `color` file).
+- NEVER write a `description.identifier` (client biomes, fogs, lighting, water, atmospherics, colour grading) that is not lowercase `namespace:name`; client biomes use `minecraft:<biome>` (vanilla since 1.21.100; check the installed `data/resource_packs/vanilla_*/__brarchive` before guessing a format), colour grading uses `"type": "color_temperature"` with midtones gamma 2.2 like vanilla. NEVER vary `orbital_offset_degrees` between lighting files or leave the parser range [1, 6].
+- NEVER ship murky shallow water: for rivers and shallow oceans keep CDOM 1-2, chlorophyll low (vanilla `default_water` is all zeros) and suspended sediment 5-12, with the underwater fog pushed out (8-48 fixed); reserve CDOM 12 / sediment ~160 for `deep_ocean` and its scripted abyssal fog. Every `minecraft:water_identifier` of a client biome must resolve to a `description.identifier` in the pack's `water/` folder.
+- NEVER give a light fixture a solid core, full_block geometry, `light_dampening` above 0 or ambient occlusion: lanterns, sconces, braziers and cages are hollow open lattices (`model_validate` with `block_file` refuses them).
+- NEVER set vanilla `minecraft:light_emission` above 11 on a `point_light` block: the soft vanilla flood light bleeds over the sharp point-light shadows (use 8-11; `model_validate` warns).
+- NEVER leave a custom Molang variable uninitialized or unset: **every custom `v.*` / `variable.*` Molang variable in `particles/*.json` MUST have a `?? 0.0` default in `minecraft:particle_initialization.creation_expression` (`v.x = v.x ?? 0.0;`) AND be populated via a `MolangVariableMap` on every `spawnParticle` call** (one shared helper that sets every key each time; built-in `v.particle_*` / `v.emitter_*` variables are exempt). Otherwise the engine logs `[Molang][error] unhandled request for unknown variable`. `vibrant_visuals.validate_rp` checks the particle half; the pack's own validator checks the script half.
+
+- NEVER Avoid env_probe (HANDLER) trap: no
+
+- NEVER Avoid render_views (HANDLER) trap: model is invalid, fix model_validate errors first: bounds [40, 12, 16] exceed 30.0 px for kind 'block'; UV boxes 0 and 1 overlap; UV boxes 0 and 2 overlap; UV boxes 0 and 3 overlap
+
+- NEVER Avoid visual_gate (HANDLER) trap: visual gate FAILED: failed criteria ['ARTICULATED', 'TEXTURED', 'SHADED']: The mesh is a simple blocky representation lacking distinct anatomical features.
+
+- NEVER Avoid package_pack (HANDLER) trap: pack preflight failed: lang: entity forge_verify:crystal_golem has no display name in RP/texts/en_US.lang (expected entity.forge_verify:crystal_golem.name); lang: spawn egg forge_v
+
+- NEVER Avoid export_model (GI_2) trap: PATH_TRAVERSAL 'RP/models/entity/../evil.geo.json'
+
+- NEVER Avoid model_validate (GI_2) trap: PATH_TRAVERSAL '../outside.json'
+
+- NEVER Avoid project_init (HANDLER) trap: project 'alpha' already exists
+
+- NEVER Avoid studio_rig_from_reference (HANDLER) trap: keypoints disagree with the image silhouette (head_top 0.20 vs 0.04, foot 0.90 vs 0.92); refusing a hallucinated reading
+
+- NEVER Avoid visual_gate_check (HANDLER) trap: image index out of range
+
+- NEVER Avoid visual_gate_check (H_GATE) trap: H_GATE: render_rig_views has not passed for this exact model version (c2fa7cbbc9761b3cbc6dd3a0-1284e393fec56790); run it first
+
+- NEVER Avoid forge_guide (HANDLER) trap: telemetry_optimize needs repo_path of a project with telemetry/frames.jsonl; run studio_build op=collect_telemetry first
+
+- NEVER Avoid studio_build.paint_pbr (H_PARAM) trap: H_PARAM: materials/head: 'teal_glow' is not one of ['iron', 'brass', 'copper', 'wood', 'stone', 'cloth', 'skin', 'rope', 'glow']
+
+- NEVER Avoid studio_build.generate_concept (H_PARAM) trap: H_PARAM: <root>: Additional properties are not allowed ('description' was unexpected)
+
+- NEVER Avoid model_validate (HANDLER) trap: STALE_MCP_SERVER: src/bedrock_forge_2/*.py changed on disk since MCP server boot; restart the MCP server before running build tools.
+
+- NEVER Avoid render_rig_views (HANDLER) trap: model is invalid, fix model_validate errors first: bounds [34, 52, 17.0] exceed 30.0 px for kind 'block'
+
+- NEVER Avoid studio_build.compile_geo (HANDLER) trap: cube UV boxes do not fit a 2048x2048 texture; reduce subdivide or part sizes
+
+- NEVER Avoid package_pack (H_GATE) trap: H_GATE: visual_gate_check has not passed for this exact model version (ff06f241fa77223d3a72fba4-95eceb6852d6631b); run it first
+
+- NEVER Avoid studio_build.refine_detail_passes (HANDLER) trap: compiled model failed kinematic audit: spine_tail_2: joint not attached to parent 'tail_2' (pivot is 0.675 px away); spine_tail_3: joint not attached to parent 'tail_3' (pivot is 0
+
+- NEVER Avoid project_init (GI_2) trap: PATH_TRAVERSAL '../x'
+
+- NEVER Do not retry unchanged (5x): telemetry_optimize needs repo_path of a project with telemetry/frames.jsonl; run studio_build op=collect_telemetry first
+
+- NEVER Do not retry unchanged (6x): STALE_MCP_SERVER: src/bedrock_forge_2/*.py changed on disk since MCP server boot; restart the MCP server before running build tools.
+
+- NEVER Do not retry unchanged (4x): pack preflight failed: lang: entity forge_verify:crystal_golem has no display name in RP/texts/en_US.lang (expected entity.forge_verify:crystal_golem.name); lan
+
+- NEVER Do not retry unchanged (7x): H_GATE: visual_gate_check has not passed for this exact model version (ff06f241fa77223d3a72fba4-95eceb6852d6631b); run it first
+
+- NEVER Do not retry unchanged (5x): model is invalid, fix model_validate errors first: bounds [34, 52, 17.0] exceed 30.0 px for kind 'block'
+
+- NEVER Do not retry unchanged (2x): cube UV boxes do not fit a 2048x2048 texture; reduce subdivide or part sizes
+
+- NEVER Do not retry unchanged (4x): H_PARAM: <root>: Additional properties are not allowed ('description' was unexpected)
+
+- NEVER Do not retry unchanged (3x): H_PARAM: materials/head: 'teal_glow' is not one of ['iron', 'brass', 'copper', 'wood', 'stone', 'cloth', 'skin', 'rope', 'glow']
+
+- NEVER Do not retry unchanged (8x): compiled model failed kinematic audit: spine_tail_2: joint not attached to parent 'tail_2' (pivot is 0.675 px away); spine_tail_3: joint not attached to parent
+
+- NEVER Do not retry unchanged (19x): image index out of range
+
+- NEVER Do not retry unchanged (2x): H_GATE: render_rig_views has not passed for this exact model version (c2fa7cbbc9761b3cbc6dd3a0-1284e393fec56790); run it first
+
+- NEVER Fix HIERARCHY_CYCLE_OR_ORPHAN in RP/models/entity/mob.geo.json
+
+- NEVER Fix UV_BLEED_OVERLAP in RP/models/entity/mob.geo.json
+
+- NEVER Fix UNCOMMITTED_EXPORT in RP/models/entity/mob.geo.json
+
+- NEVER Fix POSE_FUZZ_FAIL in RP/models/entity/mob.geo.json
+
+- NEVER Fix SCALE_BOUND_FAIL in RP/models/entity/mob.geo.json
+
+- NEVER Fix SCALE_BOUND_FAIL in pack_RP/models/entity/corsair_skiff.geo.json
+
+- NEVER Fix SCALE_BOUND_FAIL in pack_RP/models/entity/airship_part.geo.json
+
+- NEVER Fix SCALE_BOUND_FAIL in pack_RP/models/entity/aether_mining_tool_fp.geo.json
+
+- NEVER Fix DANGLING_RESOURCE_REF in pack_RP/entity/cannonball.entity.json
+
+- NEVER Fix MOLANG_QUERY_OR_LINK_BROKEN in pack_RP/entity/cannonball.entity.json
+
+- NEVER Fix COMPOUND_KINEMATIC_CLIP in pack_RP/animations/aether_mining_tool.animation.json
+
+- NEVER Fix PIVOT_SOCKET_DETACH in pack_RP/models/entity/corsair_skiff.geo.json
+
+- NEVER Fix UV_BLEED_OVERLAP in pack_RP/models/entity/corsair_skiff.geo.json
+
+- NEVER Fix UNCOMMITTED_EXPORT in pack_RP/models/entity/aether_mining_tool_fp.geo.json
+
+- NEVER Fix Z_FIGHTING in pack_RP/models/entity/steam_arc_gauntlet_fp.geo.json
+
+- NEVER Fix UNCOMMITTED_EXPORT in pack_RP/models/entity/thrown.geo.json
+
+- NEVER Fix PIVOT_SOCKET_DETACH in pack_RP/models/entity/mining_mech.geo.json
+
+- NEVER Fix UNCOMMITTED_EXPORT in pack_RP/models/entity/airship_helm_wheel.geo.json
+
+## 6. Vibrant Visuals / Deferred Rendering Lighting & Atmosphere Standard
+**Target:** Minecraft Bedrock **Vibrant Visuals**, the cross-platform (PC, console, mobile) deferred rendering pipeline, `min_engine_version` `[1, 21, 90]` or newer. It is configured with resource-pack JSON, never hardware RTX (`BetterRTX`) or custom HLSL/GLSL shader code. RP manifest declares `"capabilities": ["pbr"]`. `python -m bedrock_forge_2.vibrant_visuals <pack_RP>` validates everything below.
+
+**Per-biome wiring is mandatory.** Since 1.21.90 the vanilla pack's per-biome settings beat any pack's global `lighting/global.json` / `color_grading/color_grading.json`. Every biome you restyle needs `biomes/<biome>.client_biome.json` (`"format_version": "1.21.130"`, `minecraft:client_biome` > `description.identifier` = vanilla biome name, `components`) bindi

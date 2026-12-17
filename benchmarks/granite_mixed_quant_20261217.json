@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-17",
+  "model": "granite-4.0-tiny-mixed-IQ3_M.gguf",
+  "quant_profile": "mixed_IQ3_S_exps_Q8_0_ssm_router",
+  "source_gguf": "C:\\Users\\Nkara\\models\\moe-lab\\ibm-granite_granite-4.0-tiny-preview-Q4_K_M.gguf",
+  "imatrix_path": "C:\\Users\\Nkara\\models\\moe-lab\\quants\\granite-4.0-tiny.imatrix",
+  "imatrix_ppl": 4.3194,
+  "quant_size_mib": 3121.75,
+  "bpw": 3.9252,
+  "gauntlet_run": {
+    "branches": [
+      "sb.mesh_mirror",
+      "sb.compile_geo_archetype",
+      "sb.compile_geo"
+    ],
+    "vram_baseline_mib": 1561,
+    "peak_vram_mib": 5398,
+    "pid_exited": true,
+    "vram_after_teardown_mib": 2024,
+    "vram_delta_after_teardown_mib": 463,
+    "status": "gauntlet_bench.py exited 1 on post-teardown VRAM delta (463 MiB from desktop apps) before writing --out"
+  }
+}

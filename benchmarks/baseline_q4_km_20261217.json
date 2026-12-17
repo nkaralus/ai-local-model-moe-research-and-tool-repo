@@ -1,0 +1,85 @@
+{
+  "date": "2026-12-17",
+  "qwen_forge_v1_baseline": {
+    "sb.mesh_mirror": {
+      "pass_at_1": 1.0,
+      "forced_rate": 0.0
+    },
+    "sb.compile_geo_archetype": {
+      "pass_at_1": 1.0,
+      "forced_rate": 0.0
+    },
+    "sb.compile_geo": {
+      "pass_at_1": 0.0,
+      "forced_rate": 0.2444
+    }
+  },
+  "results": [
+    {
+      "branch": "sb.mesh_mirror",
+      "model": "ibm-granite_granite-4.0-tiny-preview-Q4_K_M.gguf",
+      "quant_profile": "Q4_K_M",
+      "pass_at_1": 0.0,
+      "forced_rate": 0.0479,
+      "top_fault": "CONTRACT",
+      "peak_vram_mib": 8168,
+      "tok_per_s": 0.56,
+      "timestamp": "2026-12-17T16:55:20Z"
+    },
+    {
+      "branch": "sb.compile_geo_archetype",
+      "model": "ibm-granite_granite-4.0-tiny-preview-Q4_K_M.gguf",
+      "quant_profile": "Q4_K_M",
+      "pass_at_1": 0.8333,
+      "forced_rate": 0.0276,
+      "top_fault": "CONTRACT",
+      "peak_vram_mib": 8168,
+      "tok_per_s": 1.55,
+      "timestamp": "2026-12-17T16:55:20Z"
+    },
+    {
+      "branch": "sb.compile_geo",
+      "model": "ibm-granite_granite-4.0-tiny-preview-Q4_K_M.gguf",
+      "quant_profile": "Q4_K_M",
+      "pass_at_1": 0.0,
+      "forced_rate": 0.0477,
+      "top_fault": "CONTRACT",
+      "peak_vram_mib": 8168,
+      "tok_per_s": 0.6,
+      "timestamp": "2026-12-17T16:55:20Z"
+    },
+    {
+      "branch": "sb.mesh_mirror",
+      "model": "Ornith-1.5-9B-Q4_K_M.gguf",
+      "quant_profile": "Q4_K_M",
+      "pass_at_1": 0.0,
+      "forced_rate": 0.0126,
+      "top_fault": "EXTRA_TEXT",
+      "peak_vram_mib": 9269,
+      "tok_per_s": 0.05,
+      "timestamp": "2026-12-17T17:28:34Z"
+    },
+    {
+      "branch": "sb.compile_geo_archetype",
+      "model": "Ornith-1.5-9B-Q4_K_M.gguf",
+      "quant_profile": "Q4_K_M",
+      "pass_at_1": 0.0,
+      "forced_rate": 0.0068,
+      "top_fault": "NO_JSON",
+      "peak_vram_mib": 9269,
+      "tok_per_s": 0.05,
+      "timestamp": "2026-12-17T17:28:34Z"
+    },
+    {
+      "branch": "sb.compile_geo",
+      "model": "Ornith-1.5-9B-Q4_K_M.gguf",
+      "quant_profile": "Q4_K_M",
+      "pass_at_1": 0.0,
+      "forced_rate": 0.0222,
+      "top_fault": "NO_JSON",
+      "peak_vram_mib": 9269,
+      "tok_per_s": 0.06,
+      "timestamp": "2026-12-17T17:28:34Z"
+    }
+  ]
+}
