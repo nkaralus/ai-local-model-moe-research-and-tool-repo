@@ -24,8 +24,9 @@
       "forced_rate": 0.0
     },
     "sb.compile_geo": {
-      "pass_at_1": 0.0,
-      "forced_rate": 0.2444
+      "pass_at_1": 1.0,
+      "forced_rate": 0.0,
+      "note": "12/12 after today's prompt fix (previously 0.0 / 0.2444 forced_rate)"
     }
   },
   "results": [
