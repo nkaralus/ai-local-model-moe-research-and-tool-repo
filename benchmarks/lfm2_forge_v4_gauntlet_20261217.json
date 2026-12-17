@@ -1,0 +1,141 @@
+{
+  "date": "2026-12-17",
+  "model": "LFM2-8B-A1B-forge-v4-mixed-IQ3_M.gguf",
+  "training": {
+    "epochs": 2,
+    "lr": 0.0001,
+    "r": 16,
+    "alpha": 32,
+    "train_runtime_s": 152.4,
+    "train_loss": 1.893,
+    "final_step_loss": 0.7251
+  },
+  "quant": {
+    "f16_mib": 15910.31,
+    "quant_mib": 3680.47,
+    "bpw": 3.7019
+  },
+  "results": [
+    {
+      "branch": "sb.mesh_mirror",
+      "model": "LFM2-8B-A1B-forge-v4-mixed-IQ3_M.gguf",
+      "quant_profile": "qlora_r16_a32_2ep_lr1e4_v4_mixed_IQ3_S_exps_Q8_0_shortconv_router",
+      "pass_at_1": 0.0,
+      "forced_rate": 0.0349,
+      "top_fault": "WRONG_VALUE",
+      "peak_vram_mib": 7042,
+      "tok_per_s": 1.08,
+      "timestamp": "2026-12-17T23:07:54Z"
+    },
+    {
+      "branch": "sb.compile_geo_archetype",
+      "model": "LFM2-8B-A1B-forge-v4-mixed-IQ3_M.gguf",
+      "quant_profile": "qlora_r16_a32_2ep_lr1e4_v4_mixed_IQ3_S_exps_Q8_0_shortconv_router",
+      "pass_at_1": 0.5,
+      "forced_rate": 0.1344,
+      "top_fault": "CONTRACT",
+      "peak_vram_mib": 7042,
+      "tok_per_s": 1.65,
+      "timestamp": "2026-12-17T23:07:54Z"
+    },
+    {
+      "branch": "sb.compile_geo",
+      "model": "LFM2-8B-A1B-forge-v4-mixed-IQ3_M.gguf",
+      "quant_profile": "qlora_r16_a32_2ep_lr1e4_v4_mixed_IQ3_S_exps_Q8_0_shortconv_router",
+      "pass_at_1": 1.0,
+      "forced_rate": 0.0095,
+      "top_fault": null,
+      "peak_vram_mib": 7042,
+      "tok_per_s": 3.39,
+      "timestamp": "2026-12-17T23:07:54Z"
+    },
+    {
+      "branch": "sb.compile_geo_part",
+      "model": "LFM2-8B-A1B-forge-v4-mixed-IQ3_M.gguf",
+      "quant_profile": "qlora_r16_a32_2ep_lr1e4_v4_mixed_IQ3_S_exps_Q8_0_shortconv_router",
+      "pass_at_1": 0.0833,
+      "forced_rate": 0.0459,
+      "top_fault": "CONTRACT",
+      "peak_vram_mib": 7042,
+      "tok_per_s": 0.62,
+      "timestamp": "2026-12-17T23:07:54Z"
+    },
+    {
+      "branch": "sb.paint_pbr",
+      "model": "LFM2-8B-A1B-forge-v4-mixed-IQ3_M.gguf",
+      "quant_profile": "qlora_r16_a32_2ep_lr1e4_v4_mixed_IQ3_S_exps_Q8_0_shortconv_router",
+      "pass_at_1": 0.0,
+      "forced_rate": 0.515,
+      "top_fault": "WRONG_VALUE",
+      "peak_vram_mib": 7042,
+      "tok_per_s": 0.89,
+      "timestamp": "2026-12-17T23:07:54Z"
+    },
+    {
+      "branch": "sb.anim_controller_graph",
+      "model": "LFM2-8B-A1B-forge-v4-mixed-IQ3_M.gguf",
+      "quant_profile": "qlora_r16_a32_2ep_lr1e4_v4_mixed_IQ3_S_exps_Q8_0_shortconv_router",
+      "pass_at_1": 0.0,
+      "forced_rate": 0.4857,
+      "top_fault": "CONTRACT",
+      "peak_vram_mib": 7042,
+      "tok_per_s": 0.32,
+      "timestamp": "2026-12-17T23:07:54Z"
+    },
+    {
+      "branch": "sb.anim_procedural_cycle",
+      "model": "LFM2-8B-A1B-forge-v4-mixed-IQ3_M.gguf",
+      "quant_profile": "qlora_r16_a32_2ep_lr1e4_v4_mixed_IQ3_S_exps_Q8_0_shortconv_router",
+      "pass_at_1": 1.0,
+      "forced_rate": 0.0246,
+      "top_fault": null,
+      "peak_vram_mib": 7042,
+      "tok_per_s": 2.96,
+      "timestamp": "2026-12-17T23:07:54Z"
+    },
+    {
+      "branch": "sb.anim_keyframe_track",
+      "model": "LFM2-8B-A1B-forge-v4-mixed-IQ3_M.gguf",
+      "quant_profile": "qlora_r16_a32_2ep_lr1e4_v4_mixed_IQ3_S_exps_Q8_0_shortconv_router",
+      "pass_at_1": 0.0,
+      "forced_rate": 0.5433,
+      "top_fault": "CONTRACT",
+      "peak_vram_mib": 7042,
+      "tok_per_s": 0.48,
+      "timestamp": "2026-12-17T23:07:54Z"
+    },
+    {
+      "branch": "sb.mesh_auto_uv",
+      "model": "LFM2-8B-A1B-forge-v4-mixed-IQ3_M.gguf",
+      "quant_profile": "qlora_r16_a32_2ep_lr1e4_v4_mixed_IQ3_S_exps_Q8_0_shortconv_router",
+      "pass_at_1": 0.0833,
+      "forced_rate": 0.0929,
+      "top_fault": "CONTRACT",
+      "peak_vram_mib": 7042,
+      "tok_per_s": 0.88,
+      "timestamp": "2026-12-17T23:07:54Z"
+    },
+    {
+      "branch": "sb.mesh_bevel_chamfer",
+      "model": "LFM2-8B-A1B-forge-v4-mixed-IQ3_M.gguf",
+      "quant_profile": "qlora_r16_a32_2ep_lr1e4_v4_mixed_IQ3_S_exps_Q8_0_shortconv_router",
+      "pass_at_1": 1.0,
+      "forced_rate": 0.0,
+      "top_fault": null,
+      "peak_vram_mib": 7042,
+      "tok_per_s": 2.4,
+      "timestamp": "2026-12-17T23:07:54Z"
+    },
+    {
+      "branch": "sb.mesh_extrude_taper",
+      "model": "LFM2-8B-A1B-forge-v4-mixed-IQ3_M.gguf",
+      "quant_profile": "qlora_r16_a32_2ep_lr1e4_v4_mixed_IQ3_S_exps_Q8_0_shortconv_router",
+      "pass_at_1": 0.3333,
+      "forced_rate": 0.5289,
+      "top_fault": "CONTRACT",
+      "peak_vram_mib": 7042,
+      "tok_per_s": 0.67,
+      "timestamp": "2026-12-17T23:07:54Z"
+    }
+  ]
+}
