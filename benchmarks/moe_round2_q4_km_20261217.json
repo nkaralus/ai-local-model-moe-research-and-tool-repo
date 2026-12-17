@@ -1,0 +1,71 @@
+{
+  "date": "2026-12-17",
+  "results": [
+    {
+      "branch": "sb.mesh_mirror",
+      "model": "LFM2-8B-A1B-Q4_K_M.gguf",
+      "quant_profile": "Q4_K_M",
+      "pass_at_1": 0.0,
+      "forced_rate": 0.0411,
+      "top_fault": "CONTRACT",
+      "peak_vram_mib": 9357,
+      "tok_per_s": 0.92,
+      "timestamp": "2026-12-17T17:53:58Z"
+    },
+    {
+      "branch": "sb.compile_geo_archetype",
+      "model": "LFM2-8B-A1B-Q4_K_M.gguf",
+      "quant_profile": "Q4_K_M",
+      "pass_at_1": 1.0,
+      "forced_rate": 0.0,
+      "top_fault": null,
+      "peak_vram_mib": 9357,
+      "tok_per_s": 3.59,
+      "timestamp": "2026-12-17T17:53:58Z"
+    },
+    {
+      "branch": "sb.compile_geo",
+      "model": "LFM2-8B-A1B-Q4_K_M.gguf",
+      "quant_profile": "Q4_K_M",
+      "pass_at_1": 0.8333,
+      "forced_rate": 0.0314,
+      "top_fault": "CONTRACT",
+      "peak_vram_mib": 9357,
+      "tok_per_s": 2.27,
+      "timestamp": "2026-12-17T17:53:58Z"
+    },
+    {
+      "branch": "sb.mesh_mirror",
+      "model": "OLMoE-1B-7B-0125-Instruct-Q4_K_M.gguf",
+      "quant_profile": "Q4_K_M",
+      "pass_at_1": 0.0,
+      "forced_rate": 0.0359,
+      "top_fault": "CONTRACT",
+      "peak_vram_mib": 6869,
+      "tok_per_s": 1.06,
+      "timestamp": "2026-12-17T17:55:22Z"
+    },
+    {
+      "branch": "sb.compile_geo_archetype",
+      "model": "OLMoE-1B-7B-0125-Instruct-Q4_K_M.gguf",
+      "quant_profile": "Q4_K_M",
+      "pass_at_1": 0.0833,
+      "forced_rate": 0.0469,
+      "top_fault": "CONTRACT",
+      "peak_vram_mib": 6869,
+      "tok_per_s": 1.0,
+      "timestamp": "2026-12-17T17:55:22Z"
+    },
+    {
+      "branch": "sb.compile_geo",
+      "model": "OLMoE-1B-7B-0125-Instruct-Q4_K_M.gguf",
+      "quant_profile": "Q4_K_M",
+      "pass_at_1": 0.0,
+      "forced_rate": 0.0352,
+      "top_fault": "CONTRACT",
+      "peak_vram_mib": 6869,
+      "tok_per_s": 1.06,
+      "timestamp": "2026-12-17T17:55:22Z"
+    }
+  ]
+}

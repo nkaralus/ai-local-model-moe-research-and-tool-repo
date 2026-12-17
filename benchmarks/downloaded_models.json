@@ -25,6 +25,24 @@
       "size_bytes": 5780090816,
       "size_gb": 5.3831,
       "sha256": "70c112196e0b7023803c9762752e46d29e612a92c83f995bc3ba1ceb07e8fab6"
+    },
+    {
+      "id": "lfm2-8b-a1b-q4_k_m",
+      "repo": "LiquidAI/LFM2-8B-A1B-GGUF",
+      "filename": "LFM2-8B-A1B-Q4_K_M.gguf",
+      "path": "C:\\Users\\Nkara\\models\\moe-lab\\LFM2-8B-A1B-Q4_K_M.gguf",
+      "size_bytes": 5044779712,
+      "size_gb": 4.6983,
+      "sha256": "d2185b22630fc68043dac7182f12e86e5ad14990229a90b6c9ad3f4421ddaf82"
+    },
+    {
+      "id": "olmoe-1b-7b-0125-instruct-q4_k_m",
+      "repo": "allenai/OLMoE-1B-7B-0125-Instruct-GGUF",
+      "filename": "OLMoE-1B-7B-0125-Instruct-Q4_K_M.gguf",
+      "path": "C:\\Users\\Nkara\\models\\moe-lab\\OLMoE-1B-7B-0125-Instruct-Q4_K_M.gguf",
+      "size_bytes": 4213512192,
+      "size_gb": 3.9241,
+      "sha256": "4ddc0e53159ed512b8dd67914a66e27bc618f694672ba43a9a0454eabd9c684f"
     }
   ]
 }
