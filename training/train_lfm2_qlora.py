@@ -14,9 +14,11 @@ def main() -> None:
     parser.add_argument("--model", default="LiquidAI/LFM2-8B-A1B")
     parser.add_argument("--dataset", default=str(Path(__file__).parent / "lfm2_forge_sft_v1.jsonl"))
     parser.add_argument("--out-dir", default=r"C:\Users\Nkara\models\moe-lab\lfm2-8b-a1b-sft-v1")
-    parser.add_argument("--epochs", type=int, default=2)
+    parser.add_argument("--epochs", type=int, default=1)
     parser.add_argument("--max-seq-len", type=int, default=1024)
-    parser.add_argument("--lr", type=float, default=2e-4)
+    parser.add_argument("--lr", type=float, default=5e-5)
+    parser.add_argument("--r", type=int, default=8)
+    parser.add_argument("--alpha", type=int, default=16)
     parser.add_argument("--export-gguf", action="store_true", help="Merge & export f16 GGUF for imatrix+quantize.")
     args = parser.parse_args()
 
@@ -29,8 +31,8 @@ def main() -> None:
 
     model = FastLanguageModel.get_peft_model(
         model,
-        r=16,
-        lora_alpha=32,
+        r=args.r,
+        lora_alpha=args.alpha,
         lora_dropout=0.0,
         bias="none",
         target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "in_proj", "out_proj", "w1", "w2", "w3"],
