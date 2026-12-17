@@ -17,8 +17,22 @@ This repository is strictly decoupled from runtime and evaluation repos. Do **no
 
 ## Current Live Baseline
 
-- `bedrock-forge-2` at `193d24a`
+- `bedrock-forge-2` at `5626936`
+- `mule-protocol` at `421fa16`
 - `qwen-forge-v1` text GGUF locked on `mesh_mirror` (`1.0`, `forced=0.0`)
+
+## Measured Results Summary (RTX 5070)
+
+**Active Target:** `LFM2-8B-A1B-mixed-IQ3_M.gguf` (`3.68 GB`, `3.70 BPW`, `4/11` branches at `1.0` zero-shot: `sb.compile_geo_archetype`, `sb.compile_geo`, `sb.anim_procedural_cycle`, `sb.mesh_auto_uv`; moving to Unsloth QLoRA on the 7 remaining branches via [`training/train_lfm2_qlora.py`](training/train_lfm2_qlora.py)).
+
+| Model / Quant | `sb.mesh_mirror` | `sb.compile_geo_archetype` | `sb.compile_geo` | Peak VRAM (MiB) | Source |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **`qwen-forge-v1` (live)** | `1.0` (`forced=0.0`) | `1.0` (`forced=0.0`) | `0.0` (`forced=0.2444`) | `-` | [`benchmarks/baseline_q4_km_20261217.json`](benchmarks/baseline_q4_km_20261217.json) |
+| **Granite 4.0 Tiny (`Q4_K_M`)** | `0.0` (`CONTRACT`) | `0.8333` (`CONTRACT`) | `0.0` (`CONTRACT`) | `8168` | [`benchmarks/baseline_q4_km_20261217.json`](benchmarks/baseline_q4_km_20261217.json) |
+| **Ornith 1.5 9B (`Q4_K_M`)** | `0.0` (`EXTRA_TEXT`) | `0.0` (`NO_JSON`) | `0.0` (`NO_JSON`) | `9269` | [`benchmarks/baseline_q4_km_20261217.json`](benchmarks/baseline_q4_km_20261217.json) |
+| **OLMoE-1B-7B (`Q4_K_M`)** | `0.0` (`CONTRACT`) | `0.0833` (`CONTRACT`) | `0.0` (`CONTRACT`) | `6869` | [`benchmarks/moe_round2_q4_km_20261217.json`](benchmarks/moe_round2_q4_km_20261217.json) |
+| **LFM2-8B-A1B (`Q4_K_M`)** | `0.0` (`CONTRACT`) | `1.0` (`forced=0.0`) | `0.8333` (`CONTRACT`) | `9357` | [`benchmarks/moe_round2_q4_km_20261217.json`](benchmarks/moe_round2_q4_km_20261217.json) |
+| **LFM2-8B-A1B (`mixed IQ3_M/Q8`)** | `0.0` (`CONTRACT`) | **`1.0`** (`forced=0.0`) | **`1.0`** (`forced=0.0258`) | **`5162`** | [`benchmarks/lfm2_mixed_quant_20261217.json`](benchmarks/lfm2_mixed_quant_20261217.json) / [`benchmarks/lfm2_mixed_full_sweep_20261217.json`](benchmarks/lfm2_mixed_full_sweep_20261217.json) |
 
 ## Repository Structure
 

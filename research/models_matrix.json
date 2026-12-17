@@ -17,7 +17,15 @@
       "license": "Apache 2.0",
       "estimated_vram_gb": 4.1,
       "recommended_quant": "mixed IQ3_M/Q8",
-      "notes": "Compact hybrid SSM+MoE; protect ssm_ and ffn_gate_inp tensors."
+      "notes": "Compact hybrid SSM+MoE; protect ssm_ and ffn_gate_inp tensors.",
+      "measured_gauntlet": {
+        "peak_vram_mib": 8168,
+        "req_per_s_range": [
+          0.56,
+          1.55
+        ],
+        "top_fault": "CONTRACT"
+      }
     },
     {
       "id": "lfm2-8b-a1b",
@@ -28,7 +36,26 @@
       "license": "Apache 2.0",
       "estimated_vram_gb": 5.0,
       "recommended_quant": "mixed IQ4_XS/Q8",
-      "notes": "Low active parameter count with hybrid Conv/SSM blocks."
+      "notes": "Low active parameter count with hybrid Conv/SSM blocks.",
+      "measured_gauntlet": {
+        "peak_vram_mib_q4_k_m": 9357,
+        "peak_vram_mib_mixed_iq3_m": 5162,
+        "req_per_s_range": [
+          0.27,
+          3.69
+        ],
+        "top_faults": [
+          "CONTRACT",
+          "WRONG_VALUE",
+          "BAD_OP"
+        ],
+        "zero_shot_1_0_branches": [
+          "sb.compile_geo_archetype",
+          "sb.compile_geo",
+          "sb.anim_procedural_cycle",
+          "sb.mesh_auto_uv"
+        ]
+      }
     },
     {
       "id": "olmoe-1b-7b",
@@ -39,7 +66,15 @@
       "license": "Apache 2.0",
       "estimated_vram_gb": 3.7,
       "recommended_quant": "mixed IQ4_XS/Q8",
-      "notes": "Fast fine-grained MoE baseline; 4K context limit."
+      "notes": "Fast fine-grained MoE baseline; 4K context limit.",
+      "measured_gauntlet": {
+        "peak_vram_mib": 6869,
+        "req_per_s_range": [
+          1.0,
+          1.06
+        ],
+        "top_fault": "CONTRACT"
+      }
     },
     {
       "id": "deepseek-coder-v2-lite",
@@ -76,7 +111,18 @@
         "swe_bench": 70.6,
         "terminal_bench": 46.2
       },
-      "notes": "Strong dense coding/terminal baseline."
+      "notes": "Strong dense coding/terminal baseline.",
+      "measured_gauntlet": {
+        "peak_vram_mib": 9269,
+        "req_per_s_range": [
+          0.05,
+          0.06
+        ],
+        "top_faults": [
+          "EXTRA_TEXT",
+          "NO_JSON"
+        ]
+      }
     },
     {
       "id": "qwen3.5-9b",
