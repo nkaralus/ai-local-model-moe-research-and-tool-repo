@@ -1,0 +1,20 @@
+# LFM2-8B-A1B (8B-A1B, Hybrid ShortConv + GQA MoE)
+# Target: mixed IQ3_S experts + Q8_0/Q6_K conv/attn/router
+#
+# Windows CLI length limit workaround:
+# Pass via `--tensor-type-file` (or a `@response_file`) instead of inline `--tensor-type` flags
+# to avoid hitting the 8,191-char cmd.exe / CreateProcess command-line limit.
+
+# Expert routers
+.*ffn_gate_inp.*=Q8_0
+
+# ShortConv & GQA attention projections
+.*shortconv\..*=Q8_0
+.*attn_.*=Q6_K
+
+# Embeddings & LM head
+token_embd.weight=Q5_K
+output.weight=Q6_K
+
+# Routed experts
+.*ffn_exps.*=IQ3_S
