@@ -1,0 +1,118 @@
+{
+  "schema_version": "1.0.0",
+  "source": "37-source Notebook research",
+  "hardware_envelope": {
+    "gpu": "RTX 5070",
+    "vram_total_gb": 12.0,
+    "vram_usable_gb": 11.4,
+    "system_ram_gb": 16.0
+  },
+  "models": [
+    {
+      "id": "granite-4.0-tiny",
+      "name": "Granite 4.0 Tiny",
+      "params": "7B-A1B",
+      "architecture": "Hybrid Mamba2 + GQA MoE",
+      "context_window": "128K",
+      "license": "Apache 2.0",
+      "estimated_vram_gb": 4.1,
+      "recommended_quant": "mixed IQ3_M/Q8",
+      "notes": "Compact hybrid SSM+MoE; protect ssm_ and ffn_gate_inp tensors."
+    },
+    {
+      "id": "lfm2-8b-a1b",
+      "name": "LFM2-8B-A1B",
+      "params": "8B-A1B",
+      "architecture": "Hybrid Conv/SSM + GQA MoE",
+      "context_window": "32K",
+      "license": "Apache 2.0",
+      "estimated_vram_gb": 5.0,
+      "recommended_quant": "mixed IQ4_XS/Q8",
+      "notes": "Low active parameter count with hybrid Conv/SSM blocks."
+    },
+    {
+      "id": "olmoe-1b-7b",
+      "name": "OLMoE-1B-7B",
+      "params": "6.9B-A1.3B",
+      "architecture": "Fine-grained MoE",
+      "context_window": "4K",
+      "license": "Apache 2.0",
+      "estimated_vram_gb": 3.7,
+      "recommended_quant": "mixed IQ4_XS/Q8",
+      "notes": "Fast fine-grained MoE baseline; 4K context limit."
+    },
+    {
+      "id": "deepseek-coder-v2-lite",
+      "name": "DeepSeek-Coder-V2-Lite",
+      "params": "16B-A2.4B",
+      "architecture": "DeepSeekMoE + MLA",
+      "context_window": "128K",
+      "license": "MIT",
+      "estimated_vram_gb": 9.2,
+      "recommended_quant": "IQ4_XS/Q8",
+      "notes": "Protect MLA attn_kv_b and expert routers at Q8_0/FP16."
+    },
+    {
+      "id": "moonlight-16b-a3b",
+      "name": "Moonlight-16B-A3B",
+      "params": "16B-A3B",
+      "architecture": "Fine-grained MoE",
+      "context_window": "32K",
+      "license": "Apache 2.0",
+      "estimated_vram_gb": 9.8,
+      "recommended_quant": "IQ4_XS/Q8",
+      "notes": "Near top of 11.4 GB usable VRAM envelope."
+    },
+    {
+      "id": "ornith-1.5-9b",
+      "name": "Ornith 1.5 9B",
+      "params": "9B",
+      "architecture": "Dense RL self-improved",
+      "context_window": "32K",
+      "license": "Apache 2.0",
+      "estimated_vram_gb": 6.8,
+      "recommended_quant": "Q4_K_M",
+      "benchmarks": {
+        "swe_bench": 70.6,
+        "terminal_bench": 46.2
+      },
+      "notes": "Strong dense coding/terminal baseline."
+    },
+    {
+      "id": "qwen3.5-9b",
+      "name": "Qwen3.5-9B",
+      "params": "9B",
+      "architecture": "Dense GQA",
+      "context_window": "32K",
+      "license": "Apache 2.0",
+      "estimated_vram_gb": 6.8,
+      "recommended_quant": "Q4_K_M",
+      "notes": "Dense GQA reference."
+    },
+    {
+      "id": "gemma-4-12b",
+      "name": "Gemma 4 12B",
+      "params": "12B",
+      "architecture": "Dense multimodal",
+      "context_window": "8K-32K",
+      "license": "Gemma",
+      "estimated_vram_gb": 8.6,
+      "recommended_quant": "IQ4_XS",
+      "flags": [
+        "XML-markup JSON tool-calling failures"
+      ],
+      "notes": "Flagged for XML-markup JSON tool-calling failures."
+    },
+    {
+      "id": "ternary-bonsai-2",
+      "name": "Ternary Bonsai 2",
+      "params": "1.58-bit BitLinear",
+      "architecture": "1.58-bit BitLinear",
+      "context_window": "TBD",
+      "license": "TBD",
+      "estimated_vram_gb": "1.2-5.5",
+      "recommended_quant": "1.58-bit native",
+      "notes": "Requires PrismML llama.cpp fork."
+    }
+  ]
+}

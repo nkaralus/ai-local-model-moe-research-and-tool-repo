@@ -1,0 +1,20 @@
+# Granite 4.0 Tiny (7B-A1B, Hybrid Mamba2 + GQA MoE)
+# Target: ~4.1 GB mixed IQ3_M / Q8
+#
+# Windows CLI length limit workaround:
+# Pass via `--tensor-type-file` (or a `@response_file`) instead of inline `--tensor-type` flags
+# to avoid hitting the 8,191-char cmd.exe / CreateProcess command-line limit.
+
+# Expert routers
+.*ffn_gate_inp.*=Q8_0
+
+# SSM state & MLA/GQA KV projections
+.*ssm_.*=Q8_0
+.*attn_kv_b.*=Q6_K
+
+# Embeddings & LM head
+token_embd.weight=Q5_K
+output.weight=Q6_K
+
+# Routed experts
+.*ffn_exps.*=IQ3_M

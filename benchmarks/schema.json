@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ParetoBenchmarkRow",
+  "description": "Pareto row schema matching /digest",
+  "type": "object",
+  "required": [
+    "branch",
+    "model",
+    "quant_profile",
+    "pass_at_1",
+    "forced_rate",
+    "top_fault",
+    "peak_vram_mib",
+    "tok_per_s",
+    "timestamp"
+  ],
+  "properties": {
+    "branch": {
+      "type": "string",
+      "description": "Git branch or experiment identifier"
+    },
+    "model": {
+      "type": "string",
+      "description": "Model identifier"
+    },
+    "quant_profile": {
+      "type": "string",
+      "description": "Quantization profile or recipe name"
+    },
+    "pass_at_1": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 1.0,
+      "description": "Pass@1 accuracy"
+    },
+    "forced_rate": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 1.0,
+      "description": "GBNF forced-token rate"
+    },
+    "top_fault": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Most frequent failure mode"
+    },
+    "peak_vram_mib": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Peak VRAM usage in MiB"
+    },
+    "tok_per_s": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Generation throughput in tokens/second"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "description": "ISO-8601 UTC timestamp"
+    }
+  },
+  "additionalProperties": false
+}
