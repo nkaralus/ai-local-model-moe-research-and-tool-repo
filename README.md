@@ -46,3 +46,5 @@ This repository is strictly decoupled from runtime and evaluation repos. Do **no
 - [`scripts/README.md`](scripts/README.md) — Read-only Gauntlet invocation and mandatory single-slot GPU teardown rules.
 
 **Latest checkpoint:** [MoE lab pause summary (2026-12-18)](research/moe_lab_checkpoint_20261218.md)
+
+**Roadmap / close-out state:** [ROADMAP.md](ROADMAP.md)
