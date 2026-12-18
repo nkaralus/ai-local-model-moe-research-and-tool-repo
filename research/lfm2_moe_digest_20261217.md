@@ -34,3 +34,12 @@
 
 - **`qwen-forge-v1` live baseline:** `sb.mesh_mirror = 1.0`, `sb.compile_geo_archetype = 1.0`, `sb.compile_geo = 1.0` (`12/12`, post-prompt-fix 12:03 PM run).
 - **19:26–19:30 Telemetry Leak:** Earlier `LFM2` sweeps logged under `local_qwen / q1_adapter` before `benchmarks/gauntlet_telemetry.sqlite` isolation was enforced.
+
+## 5. `v5` Capacity-Wall Verdict (`2ac8939`)
+
+- **No schema/verifier mismatch:** `lfm2_forge_sft_v5.jsonl` matches the Gauntlet verifier contract.
+- **1B-active-parameter capacity wall:** `LFM2-8B-A1B` (~1B active) still scores `0.0` on 3 branches due to structural execution limits:
+  - `sb.mesh_mirror`: drops required `about` argument (`WRONG_VALUE:about`).
+  - `sb.anim_controller_graph`: breaks JSON brace nesting (`NO_JSON`).
+  - `sb.anim_keyframe_track`: flattens timestamp dicts into flat arrays (`WRONG_VALUE:tracks`).
+- **Next pivot:** Move to a **>2B active parameter** MoE candidate fitting 12 GB VRAM under mixed-precision `IQ3_M`/`IQ4_XS` (`DeepSeek-Coder-V2-Lite-Instruct`, `16B-A2.4B`, MIT, ~9.2 GB; or `Moonlight-16B-A3B-Instruct`, `16B-A3B`, Apache 2.0, ~9.8 GB).
