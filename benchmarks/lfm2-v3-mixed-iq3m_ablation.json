@@ -1,0 +1,1652 @@
+{
+  "ok": true,
+  "session": "gauntlet-20261218T013835",
+  "backend": "llama.cpp",
+  "stage": "2A",
+  "text_model": "LFM2-8B-A1B-forge-v3-mixed-IQ3_M.gguf",
+  "vision_model": null,
+  "tasks": 60,
+  "per_branch": {
+    "mesh_mirror": {
+      "samples": 12,
+      "pass_at_1": 0.0,
+      "pass_after_retry": 0.0,
+      "gbnf_forced_token_rate": 0.0487,
+      "forced_rate_source": "llama_cpp_gbnf",
+      "avg_latency_ms": 1069.7,
+      "retry_count": 24,
+      "top_faults": {
+        "CONTRACT": 12
+      },
+      "misses": [
+        {
+          "id": "mesh_mirror-00",
+          "fault": "CONTRACT:None is not of type 'string' @ $.side",
+          "recovered": false,
+          "first_text": "{\"op\": \"mesh_mirror\", \"model\": \"wyvern\", \"bones\": [\"arm_left\", \"leg_left\", \"wing_left\"], \"side\": null, \"uv_flip\": false, \"overwrite\": true}",
+          "fault_detail": "CONTRACT:None is not of type 'string' @ $.side",
+          "payload": {
+            "op": "mesh_mirror",
+            "model": "wyvern",
+            "bones": [
+              "arm_left",
+              "leg_left",
+              "wing_left"
+            ],
+            "side": null,
+            "uv_flip": false,
+            "overwrite": true
+          },
+          "final_fault": "CONTRACT:'arm_left leg_left wing_left' is not of type 'array' @ $.bones",
+          "final_text": "{\"op\": \"mesh_mirror\", \"model\": \"wyvern\", \"bones\": \"arm_left leg_left wing_left\", \"uv_flip\": false, \"overwrite\": true}"
+        },
+        {
+          "id": "mesh_mirror-01",
+          "fault": "CONTRACT:None is not of type 'string' @ $.side",
+          "recovered": false,
+          "first_text": "{\"op\": \"mesh_mirror\", \"model\": \"golem\", \"bones\": [\"leg_left\", \"wing_left\"], \"side\": null, \"about\": 0, \"overwrite\": true, \"uv_flip\": false}",
+          "fault_detail": "CONTRACT:None is not of type 'string' @ $.side",
+          "payload": {
+            "op": "mesh_mirror",
+            "model": "golem",
+            "bones": [
+              "leg_left",
+              "wing_left"
+            ],
+            "side": null,
+            "about": 0,
+            "overwrite": true,
+            "uv_flip": false
+          },
+          "final_fault": "CONTRACT:None is not of type 'string' @ $.side",
+          "final_text": "{\"op\": \"mesh_mirror\", \"model\": \"golem\", \"bones\": [\"leg_left\", \"wing_left\"], \"side\": null, \"about\": 0, \"overwrite\": true, \"uv_flip\": false}"
+        },
+        {
+          "id": "mesh_mirror-02",
+          "fault": "CONTRACT:None is not of type 'string' @ $.side",
+          "recovered": false,
+          "first_text": "{\"op\": \"mesh_mirror\", \"model\": \"drake\", \"bones\": [\"wing_left\", \"tail_left\", \"horn_left\"], \"side\": null, \"about\": 0, \"overwrite\": true, \"uv_flip\": false}",
+          "fault_detail": "CONTRACT:None is not of type 'string' @ $.side",
+          "payload": {
+            "op": "mesh_mirror",
+            "model": "drake",
+            "bones": [
+              "wing_left",
+              "tail_left",
+              "horn_left"
+            ],
+            "side": null,
+            "about": 0,
+            "overwrite": true,
+            "uv_flip": false
+          },
+          "final_fault": "WRONG_VALUE:about",
+          "final_text": "{\"op\": \"mesh_mirror\", \"model\": \"drake\", \"bones\": [\"wing_left\", \"tail_left\", \"horn_left\"], \"uv_flip\": false, \"overwrite\": true}"
+        },
+        {
+          "id": "mesh_mirror-03",
+          "fault": "CONTRACT:None is not of type 'string' @ $.side",
+          "recovered": false,
+          "first_text": "{\"op\": \"mesh_mirror\", \"model\": \"sentinel\", \"bones\": [\"tail_left\", \"horn_left\", \"fin_left\"], \"side\": null, \"about\": 0, \"overwrite\": true, \"uv_flip\": false}",
+          "fault_detail": "CONTRACT:None is not of type 'string' @ $.side",
+          "payload": {
+            "op": "mesh_mirror",
+            "model": "sentinel",
+            "bones": [
+              "tail_left",
+              "horn_left",
+              "fin_left"
+            ],
+            "side": null,
+            "about": 0,
+            "overwrite": true,
+            "uv_flip": false
+          },
+          "final_fault": "CONTRACT:'tail_left,horn_left,fin_left' is not of type 'array' @ $.bones",
+          "final_text": "{\"op\": \"mesh_mirror\", \"model\": \"sentinel\", \"bones\": \"tail_left,horn_left,fin_left\", \"uv_flip\": false, \"overwrite\": true}"
+        },
+        {
+          "id": "mesh_mirror-04",
+          "fault": "CONTRACT:None is not of type 'string' @ $.side",
+          "recovered": false,
+          "first_text": "{\"op\": \"mesh_mirror\", \"model\": \"mantis\", \"bones\": [\"horn_left\", \"fin_left\"], \"side\": null, \"uv_flip\": false, \"overwrite\": true}",
+          "fault_detail": "CONTRACT:None is not of type 'string' @ $.side",
+          "payload": {
+            "op": "mesh_mirror",
+            "model": "mantis",
+            "bones": [
+              "horn_left",
+              "fin_left"
+            ],
+            "side": null,
+            "uv_flip": false,
+            "overwrite": true
+          },
+          "final_fault": "CONTRACT:None is not of type 'string' @ $.side",
+          "final_text": "{\"op\": \"mesh_mirror\", \"model\": \"mantis\", \"bones\": [\"horn_left\", \"fin_left\"], \"side\": null, \"uv_flip\": false, \"overwrite\": true}"
+        },
+        {
+          "id": "mesh_mirror-05",
+          "fault": "CONTRACT:None is not of type 'string' @ $.side",
+          "recovered": false,
+          "first_text": "{\"op\": \"mesh_mirror\", \"model\": \"gargoyle\", \"bones\": [\"fin_left\"], \"side\": null, \"about\": 0, \"overwrite\": true, \"uv_flip\": false}",
+          "fault_detail": "CONTRACT:None is not of type 'string' @ $.side",
+          "payload": {
+            "op": "mesh_mirror",
+            "model": "gargoyle",
+            "bones": [
+              "fin_left"
+            ],
+            "side": null,
+            "about": 0,
+            "overwrite": true,
+            "uv_flip": false
+          },
+          "final_fault": "CONTRACT:None is not of type 'string' @ $.side",
+          "final_text": "{\"op\": \"mesh_mirror\", \"model\": \"gargoyle\", \"bones\": [\"fin_left\"], \"side\": null, \"about\": 0, \"overwrite\": true, \"uv_flip\": false}"
+        },
+        {
+          "id": "mesh_mirror-06",
+          "fault": "CONTRACT:None is not of type 'string' @ $.side",
+          "recovered": false,
+          "first_text": "{\"op\": \"mesh_mirror\", \"model\": \"hound\", \"bones\": [\"claw_left\", \"tentacle_left\"], \"side\": null, \"about\": 0, \"overwrite\": true, \"uv_flip\": false}",
+          "fault_detail": "CONTRACT:None is not of type 'string' @ $.side",
+          "payload": {
+            "op": "mesh_mirror",
+            "model": "hound",
+            "bones": [
+              "claw_left",
+              "tentacle_left"
+            ],
+            "side": null,
+            "about": 0,
+            "overwrite": true,
+            "uv_flip": false
+          },
+          "final_fault": "CONTRACT:None is not of type 'string' @ $.side",
+          "final_text": "{\"op\": \"mesh_mirror\", \"model\": \"hound\", \"bones\": [\"claw_left\", \"tentacle_left\"], \"side\": null, \"about\": 0, \"overwrite\": true, \"uv_flip\": false}"
+        },
+        {
+          "id": "mesh_mirror-07",
+          "fault": "CONTRACT:None is not of type 'string' @ $.side",
+          "recovered": false,
+          "first_text": "{\"op\": \"mesh_mirror\", \"model\": \"skiff\", \"bones\": [\"tentacle_left\", \"antenna_left\", \"blade_left\"], \"side\": null, \"uv_flip\": false, \"overwrite\": true}",
+          "fault_detail": "CONTRACT:None is not of type 'string' @ $.side",
+          "payload": {
+            "op": "mesh_mirror",
+            "model": "skiff",
+            "bones": [
+              "tentacle_left",
+              "antenna_left",
+              "blade_left"
+            ],
+            "side": null,
+            "uv_flip": false,
+            "overwrite": true
+          },
+          "final_fault": "CONTRACT:None is not of type 'string' @ $.side",
+          "final_text": "{\"op\": \"mesh_mirror\", \"model\": \"skiff\", \"bones\": [\"tentacle_left\", \"antenna_left\", \"blade_left\"], \"side\": null, \"about\": 0, \"overwrite\": true, \"uv_flip\": false}"
+        },
+        {
+          "id": "mesh_mirror-08",
+          "fault": "CONTRACT:'antenna_left blade_left' is not of type 'array' @ $.bones",
+          "recovered": false,
+          "first_text": "{\"op\": \"mesh_mirror\", \"model\": \"turret\", \"bones\": \"antenna_left blade_left\", \"side\": null, \"about\": 0, \"overwrite\": true, \"uv_flip\": false}",
+          "fault_detail": "CONTRACT:'antenna_left blade_left' is not of type 'array' @ $.bones",
+          "payload": {
+            "op": "mesh_mirror",
+            "model": "turret",
+            "bones": "antenna_left blade_left",
+            "side": null,
+            "about": 0,
+            "overwrite": true,
+            "uv_flip": false
+          },
+          "final_fault": "CONTRACT:'antenna_left blade_left' is not of type 'array' @ $.bones",
+          "final_text": "{\"op\": \"mesh_mirror\", \"model\": \"turret\", \"bones\": \"antenna_left blade_left\", \"side\": null, \"about\": 0, \"overwrite\": true, \"uv_flip\": false}"
+        },
+        {
+          "id": "mesh_mirror-09",
+          "fault": "CONTRACT:'blade_left,mast_left' is not of type 'array' @ $.bones",
+          "recovered": false,
+          "first_text": "{\"op\": \"mesh_mirror\", \"model\": \"walker\", \"bones\": \"blade_left,mast_left\", \"side\": null, \"uv_flip\": false, \"overwrite\": true}",
+          "fault_detail": "CONTRACT:'blade_left,mast_left' is not of type 'array' @ $.bones",
+          "payload": {
+            "op": "mesh_mirror",
+            "model": "walker",
+            "bones": "blade_left,mast_left",
+            "side": null,
+            "uv_flip": false,
+            "overwrite": true
+          },
+          "final_fault": "CONTRACT:'blade_left,mast_left' is not of type 'array' @ $.bones",
+          "final_text": "{\"op\": \"mesh_mirror\", \"model\": \"walker\", \"bones\": \"blade_left,mast_left\", \"side\": null, \"about\": 0, \"overwrite\": true, \"uv_flip\": false}"
+        },
+        {
+          "id": "mesh_mirror-10",
+          "fault": "CONTRACT:None is not of type 'string' @ $.side",
+          "recovered": false,
+          "first_text": "{\"op\": \"mesh_mirror\", \"model\": \"scarab\", \"bones\": [\"mast_left\"], \"side\": null, \"uv_flip\": false, \"overwrite\": true}",
+          "fault_detail": "CONTRACT:None is not of type 'string' @ $.side",
+          "payload": {
+            "op": "mesh_mirror",
+            "model": "scarab",
+            "bones": [
+              "mast_left"
+            ],
+            "side": null,
+            "uv_flip": false,
+            "overwrite": true
+          },
+          "final_fault": "CONTRACT:None is not of type 'string' @ $.side",
+          "final_text": "{\"op\": \"mesh_mirror\", \"model\": \"scarab\", \"bones\": [\"mast_left\"], \"side\": null, \"about\": 0, \"overwrite\": true, \"uv_flip\": false}"
+        },
+        {
+          "id": "mesh_mirror-11",
+          "fault": "CONTRACT:'boom_left,arm_left' is not of type 'array' @ $.bones",
+          "recovered": false,
+          "first_text": "{\"op\": \"mesh_mirror\", \"model\": \"kraken\", \"bones\": \"boom_left,arm_left\", \"side\": null, \"about\": 0, \"overwrite\": true, \"uv_flip\": false}",
+          "fault_detail": "CONTRACT:'boom_left,arm_left' is not of type 'array' @ $.bones",
+          "payload": {
+            "op": "mesh_mirror",
+            "model": "kraken",
+            "bones": "boom_left,arm_left",
+            "side": null,
+            "about": 0,
+            "overwrite": true,
+            "uv_flip": false
+          },
+          "final_fault": "CONTRACT:'boom_left,arm_left' is not of type 'array' @ $.bones",
+          "final_text": "{\"op\": \"mesh_mirror\", \"model\": \"kraken\", \"bones\": \"boom_left,arm_left\", \"side\": null, \"about\": 0, \"overwrite\": true, \"uv_flip\": false}"
+        }
+      ],
+      "vram_delta_mb": 4522
+    },
+    "anim_controller_graph": {
+      "samples": 12,
+      "pass_at_1": 0.0,
+      "pass_after_retry": 0.0,
+      "gbnf_forced_token_rate": 0.374,
+      "forced_rate_source": "hf_estimate",
+      "avg_latency_ms": 2619.5,
+      "retry_count": 24,
+      "top_faults": {
+        "CONTRACT": 7,
+        "BAD_OP": 4,
+        "WRONG_VALUE": 1
+      },
+      "misses": [
+        {
+          "id": "anim_controller_graph-00",
+          "fault": "CONTRACT:0.2 is not of type 'object' @ $.pre_animation_smooth[0]",
+          "recovered": false,
+          "first_text": "{\"op\": \"anim_controller_graph\", \"entity\": \"wyvern\", \"states\": {\"rest\": {\"animations\": [\"rest_loop\"], \"transitions\": [{\"attack\": \"molang\"}]}, \"attack\": {\"animations\": [\"attack_loop\"], \"transitions\": [{\"rest\": \"molang\"}]}}, \"initial_state\": \"",
+          "fault_detail": "CONTRACT:0.2 is not of type 'object' @ $.pre_animation_smooth[0]",
+          "payload": {
+            "op": "anim_controller_graph",
+            "entity": "wyvern",
+            "states": {
+              "rest": {
+                "animations": [
+                  "rest_loop"
+                ],
+                "transitions": [
+                  {
+                    "attack": "molang"
+                  }
+                ]
+              },
+              "attack": {
+                "animations": [
+                  "attack_loop"
+                ],
+                "transitions": [
+                  {
+                    "rest": "molang"
+                  }
+                ]
+              }
+            },
+            "initial_state": "rest",
+            "rp_dir": "RP",
+            "controller_name": "wyvern",
+            "controller_short": "wyv",
+            "entity_file": "wyvern.entity",
+            "animation_file": "wyvern.anim",
+            "animations_map": {
+              "rest_loop": 0,
+              "attack_loop": 1
+            },
+            "wire_entity": true,
+            "pre_animation_smooth": [
+              0.2,
+              0.5,
+              0.8
+            ]
+          },
+          "final_fault": "WRONG_VALUE:states",
+          "final_text": "{\"op\": \"anim_controller_graph\", \"entity\": \"wyvern\", \"states\": {\"rest\": {\"animations\": [\"rest_loop\"], \"transitions\": [{\"attack\": \"molang\"}]}, \"attack\": {\"animations\": [\"attack_loop\"], \"transitions\": [{\"rest\": \"molang\"}]}, \"initial_state\": \"rest\", \"rp_dir\": \"RP\", \"controller_name\": \"wyvern\", \"controller_short\": \"wyv\", \"entity_file\": \"wyvern.entity\", \"animation_file\": \"wyvern.anim\", \"animations_map\": {\"rest_loop\": 0, \"attack_loop\": 1}, \"wire_entity\": true, \"pre_animation_smooth\": [0.2, 0.5, 0.8]}}"
+        },
+        {
+          "id": "anim_controller_graph-01",
+          "fault": "BAD_OP",
+          "recovered": false,
+          "first_text": "{\"op\": \"anim_controller_graph\", \"entity\": \"golem\", \"states\": {\"idle\": {\"animations\": [\"idle_loop\"], \"transitions\": [{\"fly\": \"fly\"}], \"wire_entity\": false, \"initial_state\": \"idle\"}, \"fly\": {\"animations\": [\"fly_loop\"], \"transitions\": [{\"idle\"",
+          "fault_detail": "BAD_OP",
+          "payload": {
+            "idle": {
+              "animations": [
+                "idle_loop"
+              ],
+              "transitions": [
+                {
+                  "fly": "fly"
+                }
+              ],
+              "wire_entity": false,
+              "initial_state": "idle"
+            },
+            "fly": {
+              "animations": [
+                "fly_loop"
+              ],
+              "transitions": [
+                {
+                  "idle": "idle"
+                }
+              ],
+              "wire_entity": false
+            }
+          },
+          "final_fault": "BAD_OP",
+          "final_text": "{\"op\": \"anim_controller_graph\", \"entity\": \"golem\", \"states\": {\"idle\": {\"animations\": [\"idle_loop\"], \"transitions\": [{\"fly\": \"fly\"}], \"pre_animation_smooth\": [0.2]}, \"fly\": {\"animations\": [\"fly_loop\"], \"transitions\": [{\"idle\": \"idle\"}], \"pre_animation_smooth\": [0.2]}}"
+        },
+        {
+          "id": "anim_controller_graph-02",
+          "fault": "CONTRACT:0.1 is not of type 'object' @ $.pre_animation_smooth[0]",
+          "recovered": false,
+          "first_text": "{\"op\": \"anim_controller_graph\", \"entity\": \"drake\", \"states\": {\"idle\": {\"animations\": [\"idle_loop\"], \"transitions\": [{\"walk\": \"walk\"}]}, \"walk\": {\"animations\": [\"walk_loop\"], \"transitions\": [{\"idle\": \"idle\"}]}}, \"initial_state\": \"idle\", \"rp_",
+          "fault_detail": "CONTRACT:0.1 is not of type 'object' @ $.pre_animation_smooth[0]",
+          "payload": {
+            "op": "anim_controller_graph",
+            "entity": "drake",
+            "states": {
+              "idle": {
+                "animations": [
+                  "idle_loop"
+                ],
+                "transitions": [
+                  {
+                    "walk": "walk"
+                  }
+                ]
+              },
+              "walk": {
+                "animations": [
+                  "walk_loop"
+                ],
+                "transitions": [
+                  {
+                    "idle": "idle"
+                  }
+                ]
+              }
+            },
+            "initial_state": "idle",
+            "rp_dir": "RP",
+            "controller_name": "drake",
+            "controller_short": "drake",
+            "entity_file": "entities/drake.bedrock",
+            "animation_file": "animations/drake.anim",
+            "animations_map": {
+              "idle_loop": 0,
+              "walk_loop": 1
+            },
+            "wire_entity": true,
+            "pre_animation_smooth": [
+              0.1,
+              0.3,
+              0.6,
+              1.0
+            ]
+          },
+          "final_fault": "CONTRACT:0.1 is not of type 'object' @ $.pre_animation_smooth[0]",
+          "final_text": "{\"op\": \"anim_controller_graph\", \"entity\": \"drake\", \"states\": {\"idle\": {\"animations\": [\"idle_loop\"], \"transitions\": [{\"walk\": \"walk\"}]}, \"walk\": {\"animations\": [\"walk_loop\"], \"transitions\": [{\"idle\": \"idle\"}]}}, \"initial_state\": \"idle\", \"rp_dir\": \"RP\", \"controller_name\": \"drake\", \"controller_short\": \"drake\", \"entity_file\": \"entities/drake.bedrock\", \"animation_file\": \"animations/drake.anim\", \"animations_map\": {\"idle_loop\": 0, \"walk_loop\": 1}, \"wire_entity\": true, \"pre_animation_smooth\": [0.1, 0.1, 0.1, 0.1, 0.1]}}"
+        },
+        {
+          "id": "anim_controller_graph-03",
+          "fault": "BAD_OP",
+          "recovered": false,
+          "first_text": "{\"op\": \"anim_controller_graph\", \"entity\": \"sentinel\", \"states\": {\"idle\": {\"animations\": [\"idle_loop\"], \"transitions\": [{\"fly\": \"fly\"}], \"wire_entity\": false, \"initial_state\": \"idle\"}, \"fly\": {\"animations\": [\"fly_loop\"], \"transitions\": [{\"id",
+          "fault_detail": "BAD_OP",
+          "payload": {
+            "idle": {
+              "animations": [
+                "idle_loop"
+              ],
+              "transitions": [
+                {
+                  "fly": "fly"
+                }
+              ],
+              "wire_entity": false,
+              "initial_state": "idle"
+            },
+            "fly": {
+              "animations": [
+                "fly_loop"
+              ],
+              "transitions": [
+                {
+                  "idle": "idle"
+                }
+              ],
+              "wire_entity": false
+            }
+          },
+          "final_fault": "BAD_OP",
+          "final_text": "{\"op\": \"anim_controller_graph\", \"entity\": \"sentinel\", \"states\": {\"idle\": {\"animations\": [\"idle_loop\"], \"transitions\": [{\"fly\": \"fly\"}], \"pre_animation_smooth\": [0.2]}, \"fly\": {\"animations\": [\"fly_loop\"], \"transitions\": [{\"idle\": \"idle\"}], \"pre_animation_smooth\": [0.2]}}"
+        },
+        {
+          "id": "anim_controller_graph-04",
+          "fault": "CONTRACT:0.2 is not of type 'object' @ $.pre_animation_smooth[0]",
+          "recovered": false,
+          "first_text": "{\"op\": \"anim_controller_graph\", \"entity\": \"mantis\", \"states\": {\"idle\": {\"animations\": [\"idle_loop\"], \"transitions\": [{\"swim\": \"swim\"}], \"initial_state\": \"idle\"}, \"swim\": {\"animations\": [\"swim_loop\"], \"transitions\": [{\"idle\": \"idle\"}], \"init",
+          "fault_detail": "CONTRACT:0.2 is not of type 'object' @ $.pre_animation_smooth[0]",
+          "payload": {
+            "op": "anim_controller_graph",
+            "entity": "mantis",
+            "states": {
+              "idle": {
+                "animations": [
+                  "idle_loop"
+                ],
+                "transitions": [
+                  {
+                    "swim": "swim"
+                  }
+                ],
+                "initial_state": "idle"
+              },
+              "swim": {
+                "animations": [
+                  "swim_loop"
+                ],
+                "transitions": [
+                  {
+                    "idle": "idle"
+                  }
+                ],
+                "initial_state": "swim"
+              }
+            },
+            "rp_dir": "RP",
+            "controller_name": "mantis_anim",
+            "controller_short": "mantis",
+            "entity_file": "entities/mantis.entity",
+            "animation_file": "animations/mantis",
+            "animations_map": {
+              "idle": "idle_loop",
+              "swim": "swim_loop"
+            },
+            "wire_entity": true,
+            "pre_animation_smooth": [
+              0.2,
+              0.5,
+              1.0
+            ]
+          },
+          "final_fault": "CONTRACT:0.1 is not of type 'object' @ $.pre_animation_smooth[0]",
+          "final_text": "{\"op\": \"anim_controller_graph\", \"entity\": \"mantis\", \"states\": {\"idle\": {\"animations\": [\"idle_loop\"], \"transitions\": [{\"swim\": \"swim\"}]}, \"swim\": {\"animations\": [\"swim_loop\"], \"transitions\": [{\"idle\": \"idle\"}]}}, \"initial_state\": \"idle\", \"rp_dir\": \"RP\", \"controller_name\": \"mantis_controller\", \"controller_short\": \"mnt_ctrl\", \"entity_file\": \"entities/mantis.ent\", \"animation_file\": \"animations/mantis.anim\", \"animations_map\": {\"idle\": \"idle_loop\", \"swim\": \"swim_loop\"}, \"wire_entity\": true, \"pre_animation_smooth\": [0.1, 0.1, 0.1]}"
+        },
+        {
+          "id": "anim_controller_graph-05",
+          "fault": "BAD_OP",
+          "recovered": false,
+          "first_text": "{\"op\": \"anim_controller_graph\", \"entity\": \"gargoyle\", \"states\": {\"idle\": {\"animations\": [\"idle_loop\"], \"transitions\": [{\"fly\": \"fly\"}], \"wire_entity\": false, \"initial_state\": \"idle\"}, \"fly\": {\"animations\": [\"fly_loop\"], \"transitions\": [{\"id",
+          "fault_detail": "BAD_OP",
+          "payload": {
+            "idle": {
+              "animations": [
+                "idle_loop"
+              ],
+              "transitions": [
+                {
+                  "fly": "fly"
+                }
+              ],
+              "wire_entity": false,
+              "initial_state": "idle"
+            },
+            "fly": {
+              "animations": [
+                "fly_loop"
+              ],
+              "transitions": [
+                {
+                  "idle": "idle"
+                }
+              ],
+              "wire_entity": false
+            }
+          },
+          "final_fault": "BAD_OP",
+          "final_text": "{\"op\": \"anim_controller_graph\", \"entity\": \"gargoyle\", \"states\": {\"idle\": {\"animations\": [\"idle_loop\"], \"transitions\": [{\"fly\": \"fly\"}], \"pre_animation_smooth\": [0.2]}, \"fly\": {\"animations\": [\"fly_loop\"], \"transitions\": [{\"idle\": \"idle\"}], \"pre_animation_smooth\": [0.2]}, \"initial_state\": \"idle\", \"rp_dir\": \"RP\", \"controller_name\": \"gargoyle_anim\", \"controller_short\": \"gargoyle\", \"entity_file\": \"models/gargoyle.glb\", \"animation_file\": \"animations/gargoyle\", \"animations_map\": {\"idle\": \"idle_loop\", \"fly\": \"fly_loop\"}, \"wire_entity\": true, \"pre_animation_smooth\": [0.2]}"
+        },
+        {
+          "id": "anim_controller_graph-06",
+          "fault": "CONTRACT:0.2 is not of type 'object' @ $.pre_animation_smooth[0]",
+          "recovered": false,
+          "first_text": "{\"op\": \"anim_controller_graph\", \"entity\": \"hound\", \"states\": {\"idle\": {\"animations\": [\"idle_loop\"], \"transitions\": [{\"swim\": \"molang\"}]}, \"swim\": {\"animations\": [\"swim_loop\"], \"transitions\": [{\"idle\": \"molang\"}]}}, \"initial_state\": \"idle\", ",
+          "fault_detail": "CONTRACT:0.2 is not of type 'object' @ $.pre_animation_smooth[0]",
+          "payload": {
+            "op": "anim_controller_graph",
+            "entity": "hound",
+            "states": {
+              "idle": {
+                "animations": [
+                  "idle_loop"
+                ],
+                "transitions": [
+                  {
+                    "swim": "molang"
+                  }
+                ]
+              },
+              "swim": {
+                "animations": [
+                  "swim_loop"
+                ],
+                "transitions": [
+                  {
+                    "idle": "molang"
+                  }
+                ]
+              }
+            },
+            "initial_state": "idle",
+            "rp_dir": "RP",
+            "controller_name": "hound_anim",
+            "controller_short": "hound",
+            "entity_file": "hound.entity",
+            "animation_file": "hound.anim",
+            "animations_map": {
+              "idle": "idle_loop",
+              "swim": "swim_loop"
+            },
+            "wire_entity": true,
+            "pre_animation_smooth": [
+              0.2,
+              0.5,
+              1.0
+            ]
+          },
+          "final_fault": "CONTRACT:0.1 is not of type 'object' @ $.pre_animation_smooth[0]",
+          "final_text": "{\"op\": \"anim_controller_graph\", \"entity\": \"hound\", \"states\": {\"idle\": {\"animations\": [\"idle_loop\"], \"transitions\": [{\"swim\": \"swim\"}]}, \"swim\": {\"animations\": [\"swim_loop\"], \"transitions\": [{\"idle\": \"idle\"}]}}, \"initial_state\": \"idle\", \"rp_dir\": \"RP\", \"controller_name\": \"hound_anim\", \"controller_short\": \"hound_anim\", \"entity_file\": \"hound.entity\", \"animation_file\": \"hound.anim\", \"animations_map\": {\"idle\": \"idle_loop\", \"swim\": \"swim_loop\"}, \"wire_entity\": true, \"pre_animation_smooth\": [0.1, 0.1, 0.1, 0.1, 0.1]}"
+        },
+        {
+          "id": "anim_controller_graph-07",
+          "fault": "BAD_OP",
+          "recovered": false,
+          "first_text": "{\"op\":\"anim_controller_graph\",\"entity\":\"skiff\",\"states\":{\"rest\":{\"animations\":[\"rest_loop\"],\"transitions\":[{\"attack\":{\"animations\":[\"attack_loop\"]}}],\"attack\":{\"animations\":[\"attack_loop\"]}},\"initial_state\":\"rest\",\"rp_dir\":\"RP\",\"controller_",
+          "fault_detail": "BAD_OP",
+          "payload": {
+            "rest": {
+              "animations": [
+                "rest_loop"
+              ],
+              "transitions": [
+                {
+                  "attack": {
+                    "animations": [
+                      "attack_loop"
+                    ]
+                  }
+                }
+              ],
+              "attack": {
+                "animations": [
+                  "attack_loop"
+                ]
+              }
+            },
+            "initial_state": "rest",
+            "rp_dir": "RP",
+            "controller_name": "skiff",
+            "controller_short": "skiff",
+            "entity_file": "skiff.entity",
+            "animation_file": "skiff.animations",
+            "animations_map": {
+              "rest_loop": {},
+              "attack_loop": {}
+            },
+            "wire_entity": false,
+            "pre_animation_smooth": [
+              0.2,
+              0.2
+            ]
+          },
+          "final_fault": "WRONG_VALUE:states",
+          "final_text": "{\"op\": \"anim_controller_graph\", \"entity\": \"skiff\", \"states\": {\"rest\": {\"animations\": [\"rest_loop\"], \"transitions\": [{\"attack\": \"molang\"}]}, \"attack\": {\"animations\": [\"attack_loop\"], \"transitions\": [{\"rest\": \"molang\"}]}, \"initial_state\": \"rest\", \"rp_dir\": \"RP\", \"controller_name\": \"skiff\", \"controller_short\": \"skiff\", \"entity_file\": \"skiff\", \"animation_file\": \"skiff.animations\", \"animations_map\": {\"rest_loop\": 0, \"attack_loop\": 1}, \"wire_entity\": true, \"pre_animation_smooth\": [0.2, 0.5, 0.8]}}"
+        },
+        {
+          "id": "anim_controller_graph-08",
+          "fault": "WRONG_VALUE:states",
+          "recovered": false,
+          "first_text": "{\"op\": \"anim_controller_graph\", \"entity\": \"turret\", \"states\": {\"idle\": {\"animations\": [\"idle_loop\"], \"transitions\": [{\"fly\": \"fly\"}], \"wire_entity\": false, \"initial_state\": \"idle\"}, \"fly\": {\"animations\": [\"fly_loop\"], \"transitions\": [{\"idle",
+          "fault_detail": "WRONG_VALUE:states",
+          "payload": {
+            "op": "anim_controller_graph",
+            "entity": "turret",
+            "states": {
+              "idle": {
+                "animations": [
+                  "idle_loop"
+                ],
+                "transitions": [
+                  {
+                    "fly": "fly"
+                  }
+                ],
+                "wire_entity": false,
+                "initial_state": "idle"
+              },
+              "fly": {
+                "animations": [
+                  "fly_loop"
+                ],
+                "transitions": [
+                  {
+                    "idle": "idle"
+                  }
+                ],
+                "wire_entity": false,
+                "initial_state": "fly"
+              }
+            }
+          },
+          "final_fault": "CONTRACT:0.1 is not of type 'object' @ $.pre_animation_smooth[0]",
+          "final_text": "{\"op\": \"anim_controller_graph\", \"entity\": \"turret\", \"states\": {\"idle\": {\"animations\": [\"idle_loop\"], \"transitions\": [{\"fly\": \"fly\"}]}, \"fly\": {\"animations\": [\"fly_loop\"], \"transitions\": [{\"idle\": \"idle\"}]}}, \"initial_state\": \"idle\", \"rp_dir\": \"RP\", \"controller_name\": \"turret_controller\", \"controller_short\": \"turret\", \"entity_file\": \"entities/turret.entity\", \"animation_file\": \"animations/turret.anim\", \"animations_map\": {\"idle\": \"idle_loop\", \"fly\": \"fly_loop\"}, \"wire_entity\": true, \"pre_animation_smooth\": [0.1, 0.3, 0.6, 1.0]}"
+        },
+        {
+          "id": "anim_controller_graph-09",
+          "fault": "CONTRACT:0.1 is not of type 'object' @ $.pre_animation_smooth[0]",
+          "recovered": false,
+          "first_text": "{\"op\": \"anim_controller_graph\", \"entity\": \"walker\", \"states\": {\"idle\": {\"animations\": [\"idle_loop\"], \"transitions\": [{\"swim\": \"swim\"}]}, \"swim\": {\"animations\": [\"swim_loop\"], \"transitions\": [{\"idle\": \"idle\"}]}}, \"initial_state\": \"idle\", \"rp",
+          "fault_detail": "CONTRACT:0.1 is not of type 'object' @ $.pre_animation_smooth[0]",
+          "payload": {
+            "op": "anim_controller_graph",
+            "entity": "walker",
+            "states": {
+              "idle": {
+                "animations": [
+                  "idle_loop"
+                ],
+                "transitions": [
+                  {
+                    "swim": "swim"
+                  }
+                ]
+              },
+              "swim": {
+                "animations": [
+                  "swim_loop"
+                ],
+                "transitions": [
+                  {
+                    "idle": "idle"
+                  }
+                ]
+              }
+            },
+            "initial_state": "idle",
+            "rp_dir": "RP",
+            "controller_name": "walker_controller",
+            "controller_short": "walker",
+            "entity_file": "models/walker.glb",
+            "animation_file": "animations/walker.anim",
+            "animations_map": {
+              "idle": "idle_loop",
+              "swim": "swim_loop"
+            },
+            "wire_entity": true,
+            "pre_animation_smooth": [
+              0.1,
+              0.3,
+              0.6
+            ]
+          },
+          "final_fault": "CONTRACT:0.1 is not of type 'object' @ $.pre_animation_smooth[0]",
+          "final_text": "{\"op\": \"anim_controller_graph\", \"entity\": \"walker\", \"states\": {\"idle\": {\"animations\": [\"idle_loop\"], \"transitions\": [{\"swim\": \"swim\"}]}, \"swim\": {\"animations\": [\"swim_loop\"], \"transitions\": [{\"idle\": \"idle\"}]}}, \"initial_state\": \"idle\", \"rp_dir\": \"RP\", \"controller_name\": \"walker_ctrl\", \"controller_short\": \"walker\", \"entity_file\": \"models/walker.glb\", \"animation_file\": \"animations/walker.anim\", \"animations_map\": {\"idle\": \"idle_loop\", \"swim\": \"swim_loop\"}, \"wire_entity\": true, \"pre_animation_smooth\": [0.1, 0.1, 0.1, 0.1, 0.1]}}"
+        },
+        {
+          "id": "anim_controller_graph-10",
+          "fault": "CONTRACT:0.2 is not of type 'object' @ $.pre_animation_smooth[0]",
+          "recovered": false,
+          "first_text": "{\"op\": \"anim_controller_graph\", \"entity\": \"scarab\", \"states\": {\"idle\": {\"animations\": [\"idle_loop\"], \"transitions\": [{\"swim\": \"molang\"}], \"initial_state\": \"idle\"}, \"swim\": {\"animations\": [\"swim_loop\"], \"transitions\": [{\"idle\": \"molang\"}]}},",
+          "fault_detail": "CONTRACT:0.2 is not of type 'object' @ $.pre_animation_smooth[0]",
+          "payload": {
+            "op": "anim_controller_graph",
+            "entity": "scarab",
+            "states": {
+              "idle": {
+                "animations": [
+                  "idle_loop"
+                ],
+                "transitions": [
+                  {
+                    "swim": "molang"
+                  }
+                ],
+                "initial_state": "idle"
+              },
+              "swim": {
+                "animations": [
+                  "swim_loop"
+                ],
+                "transitions": [
+                  {
+                    "idle": "molang"
+                  }
+                ]
+              }
+            },
+            "rp_dir": "RP",
+            "controller_name": "scarab",
+            "controller_short": "scarab",
+            "entity_file": "assets/entities/scarab.entity",
+            "animation_file": "assets/animations/scarab",
+            "animations_map": {
+              "idle": "idle_loop",
+              "swim": "swim_loop"
+            },
+            "wire_entity": true,
+            "pre_animation_smooth": [
+              0.2,
+              0.5,
+              0.8
+            ]
+          },
+          "final_fault": "CONTRACT:0.1 is not of type 'object' @ $.pre_animation_smooth[0]",
+          "final_text": "{\"op\": \"anim_controller_graph\", \"entity\": \"scarab\", \"states\": {\"idle\": {\"animations\": [\"idle_loop\"], \"transitions\": [{\"swim\": \"swim\"}]}, \"swim\": {\"animations\": [\"swim_loop\"], \"transitions\": [{\"idle\": \"idle\"}]}}, \"initial_state\": \"idle\", \"rp_dir\": \"RP\", \"controller_name\": \"scarab_ctrl\", \"controller_short\": \"scarab\", \"entity_file\": \"entities/scarab.entity\", \"animation_file\": \"animations/scarab\", \"animations_map\": {\"idle_loop\": \"anim_loop\", \"swim_loop\": \"anim_loop\"}, \"wire_entity\": true, \"pre_animation_smooth\": [0.1, 0.1, 0.1, 0.1]}"
+        },
+        {
+          "id": "anim_controller_graph-11",
+          "fault": "CONTRACT:0.2 is not of type 'object' @ $.pre_animation_smooth[0]",
+          "recovered": false,
+          "first_text": "{\"op\": \"anim_controller_graph\", \"entity\": \"kraken\", \"states\": {\"idle\": {\"animations\": [\"idle_loop\"], \"transitions\": [{\"swim\": \"swim\"}], \"initial_state\": \"idle\"}, \"swim\": {\"animations\": [\"swim_loop\"], \"transitions\": [{\"idle\": \"idle\"}], \"init",
+          "fault_detail": "CONTRACT:0.2 is not of type 'object' @ $.pre_animation_smooth[0]",
+          "payload": {
+            "op": "anim_controller_graph",
+            "entity": "kraken",
+            "states": {
+              "idle": {
+                "animations": [
+                  "idle_loop"
+                ],
+                "transitions": [
+                  {
+                    "swim": "swim"
+                  }
+                ],
+                "initial_state": "idle"
+              },
+              "swim": {
+                "animations": [
+                  "swim_loop"
+                ],
+                "transitions": [
+                  {
+                    "idle": "idle"
+                  }
+                ],
+                "initial_state": "swim"
+              }
+            },
+            "rp_dir": "RP",
+            "controller_name": "kraken",
+            "controller_short": "kraken",
+            "entity_file": "models/kraken.glb",
+            "animation_file": "animations/kraken.anim",
+            "animations_map": {
+              "idle": "idle_loop",
+              "swim": "swim_loop"
+            },
+            "wire_entity": true,
+            "pre_animation_smooth": [
+              0.2,
+              0.5,
+              0.8
+            ]
+          },
+          "final_fault": "CONTRACT:0.1 is not of type 'object' @ $.pre_animation_smooth[0]",
+          "final_text": "{\"op\": \"anim_controller_graph\", \"entity\": \"kraken\", \"states\": {\"idle\": {\"animations\": [\"idle_loop\"], \"transitions\": [{\"swim\": \"swim\"}]}, \"swim\": {\"animations\": [\"swim_loop\"], \"transitions\": [{\"idle\": \"idle\"}]}}, \"initial_state\": \"idle\", \"rp_dir\": \"RP\", \"controller_name\": \"kraken_anim\", \"controller_short\": \"kr_anim\", \"entity_file\": \"entities/kraken.entity\", \"animation_file\": \"animations/kraken\", \"animations_map\": {\"idle\": \"idle_loop\", \"swim\": \"swim_loop\"}, \"wire_entity\": true, \"pre_animation_smooth\": [0.1, 0.1, 0.1, 0.1, 0.1]}"
+        }
+      ],
+      "vram_delta_mb": 4873
+    },
+    "anim_keyframe_track": {
+      "samples": 12,
+      "pass_at_1": 0.0,
+      "pass_after_retry": 0.0,
+      "gbnf_forced_token_rate": 0.5264,
+      "forced_rate_source": "hf_estimate",
+      "avg_latency_ms": 1584.6,
+      "retry_count": 24,
+      "top_faults": {
+        "CONTRACT": 3,
+        "WRONG_VALUE": 9
+      },
+      "misses": [
+        {
+          "id": "anim_keyframe_track-00",
+          "fault": "CONTRACT:'' does not match '^[A-Za-z0-9_][A-Za-z0-9_./-]{0,200}$' @ $.geo_path",
+          "recovered": false,
+          "first_text": "{\"op\": \"anim_keyframe_track\", \"entity\": \"wyvern\", \"animation\": \"wyvern_wave\", \"tracks\": {\"tail\": {\"rotation\": {\"0.0\": [0,0,0], \"0.9\": [15,0,0]}}}, \"geo_path\": \"\", \"rp_dir\": \"RP\", \"loop\": false, \"duration\": 0.9, \"animation_length\": 0.9, \"int",
+          "fault_detail": "CONTRACT:'' does not match '^[A-Za-z0-9_][A-Za-z0-9_./-]{0,200}$' @ $.geo_path",
+          "payload": {
+            "op": "anim_keyframe_track",
+            "entity": "wyvern",
+            "animation": "wyvern_wave",
+            "tracks": {
+              "tail": {
+                "rotation": {
+                  "0.0": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "0.9": [
+                    15,
+                    0,
+                    0
+                  ]
+                }
+              }
+            },
+            "geo_path": "",
+            "rp_dir": "RP",
+            "loop": false,
+            "duration": 0.9,
+            "animation_length": 0.9,
+            "interpolation": "linear",
+            "override_previous_animation": false
+          },
+          "final_fault": "CONTRACT:'' does not match '^[A-Za-z0-9_][A-Za-z0-9_./-]{0,200}$' @ $.geo_path",
+          "final_text": "{\"op\": \"anim_keyframe_track\", \"entity\": \"wyvern\", \"animation\": \"wyvern_wave\", \"tracks\": {\"tail\": {\"rotation\": [0.0, 0.0, 0.0, 15.0, 0.0, 0.0]}, \"object\": {}}, \"geo_path\": \"\", \"rp_dir\": \"RP\", \"loop\": false, \"duration\": 0.9, \"animation_length\": 0.9, \"interpolation\": \"linear\", \"override_previous_animation\": false}"
+        },
+        {
+          "id": "anim_keyframe_track-01",
+          "fault": "WRONG_VALUE:duration",
+          "recovered": false,
+          "first_text": "{\"op\": \"anim_keyframe_track\", \"entity\": \"golem\", \"animation\": \"golem_wave\", \"tracks\": {\"antenna\": {\"rotation\": {\"0.0\": [0,0,0], \"1.0\": [49,0,0]}}, \"loop\": true, \"duration\": 1.0, \"interpolation\": \"linear\"}}",
+          "fault_detail": "WRONG_VALUE:duration",
+          "payload": {
+            "op": "anim_keyframe_track",
+            "entity": "golem",
+            "animation": "golem_wave",
+            "tracks": {
+              "antenna": {
+                "rotation": {
+                  "0.0": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "1.0": [
+                    49,
+                    0,
+                    0
+                  ]
+                }
+              },
+              "loop": true,
+              "duration": 1.0,
+              "interpolation": "linear"
+            }
+          },
+          "final_fault": "CONTRACT:'' does not match '^[A-Za-z0-9_][A-Za-z0-9_./-]{0,200}$' @ $.geo_path",
+          "final_text": "{\"op\": \"anim_keyframe_track\", \"entity\": \"golem\", \"animation\": \"golem_wave\", \"tracks\": {\"antenna\": {\"rotation\": {\"0.0\": [0, 0, 0], \"1.0\": [49, 0, 0]}}, \"object\": {\"rotation\": {\"0.0\": [0, 0, 0], \"1.0\": [0, 0, 0]}}}, \"geo_path\": \"\", \"rp_dir\": \"RP\", \"loop\": false, \"duration\": 1.0, \"animation_length\": 1.0, \"interpolation\": \"linear\", \"override_previous_animation\": false}"
+        },
+        {
+          "id": "anim_keyframe_track-02",
+          "fault": "CONTRACT:'' does not match '^[A-Za-z0-9_][A-Za-z0-9_./-]{0,200}$' @ $.geo_path",
+          "recovered": false,
+          "first_text": "{\"op\": \"anim_keyframe_track\", \"entity\": \"drake\", \"animation\": \"drake_wave\", \"tracks\": {\"leg\": {\"rotation\": [0.0, 0.0, 0.0, 41.0, 0.0, 0.0]}, \"object\": {}}, \"geo_path\": \"\", \"rp_dir\": \"RP\", \"loop\": false, \"duration\": 1.6, \"animation_length\": ",
+          "fault_detail": "CONTRACT:'' does not match '^[A-Za-z0-9_][A-Za-z0-9_./-]{0,200}$' @ $.geo_path",
+          "payload": {
+            "op": "anim_keyframe_track",
+            "entity": "drake",
+            "animation": "drake_wave",
+            "tracks": {
+              "leg": {
+                "rotation": [
+                  0.0,
+                  0.0,
+                  0.0,
+                  41.0,
+                  0.0,
+                  0.0
+                ]
+              },
+              "object": {}
+            },
+            "geo_path": "",
+            "rp_dir": "RP",
+            "loop": false,
+            "duration": 1.6,
+            "animation_length": 1.6,
+            "interpolation": "linear",
+            "override_previous_animation": false
+          },
+          "final_fault": "CONTRACT:'animation' is a required property",
+          "final_text": "{\"op\": \"anim_keyframe_track\", \"entity\": \"drake\", \"tracks\": {\"leg\": {\"rotation\": [0, 0, 0, 41, 0, 0]}, \"loop\": true, \"duration\": 1.6, \"animation\": \"drake_wave\", \"geo_path\": \"path/to/geo\", \"rp_dir\": \"RP\", \"interpolation\": \"linear\"}}"
+        },
+        {
+          "id": "anim_keyframe_track-03",
+          "fault": "WRONG_VALUE:duration",
+          "recovered": false,
+          "first_text": "{\"op\": \"anim_keyframe_track\", \"entity\": \"sentinel\", \"animation\": \"sentinel_wave\", \"tracks\": {\"claw\": {\"rotation\": [0.0, 0.0, 0.0, 57.0, 0.0, 0.0]}, \"loop\": true, \"duration\": 2.1, \"interpolation\": \"linear\"}}",
+          "fault_detail": "WRONG_VALUE:duration",
+          "payload": {
+            "op": "anim_keyframe_track",
+            "entity": "sentinel",
+            "animation": "sentinel_wave",
+            "tracks": {
+              "claw": {
+                "rotation": [
+                  0.0,
+                  0.0,
+                  0.0,
+                  57.0,
+                  0.0,
+                  0.0
+                ]
+              },
+              "loop": true,
+              "duration": 2.1,
+              "interpolation": "linear"
+            }
+          },
+          "final_fault": "BAD_OP",
+          "final_text": "{\"op\": \"add_animation\", \"entity\": \"sentinel\", \"animation\": \"sentinel_wave\", \"tracks\": [\"object\", \"array\"], \"rotation\": {\"2.1\": [0, 0, 57]}}"
+        },
+        {
+          "id": "anim_keyframe_track-04",
+          "fault": "WRONG_VALUE:tracks",
+          "recovered": false,
+          "first_text": "{\"op\":\"anim_keyframe_track\",\"entity\":\"mantis\",\"tracks\":{\"boom\":{\"rotation\":[0.0,0.0,0.0,58.0,0.0,0.0]}},\"geo_path\":\"path/to/boom\",\"rp_dir\":\"RP\",\"loop\":false,\"duration\":2.4,\"animation\":\"mantis_wave\",\"interpolation\":\"linear\",\"override_previou",
+          "fault_detail": "WRONG_VALUE:tracks",
+          "payload": {
+            "op": "anim_keyframe_track",
+            "entity": "mantis",
+            "tracks": {
+              "boom": {
+                "rotation": [
+                  0.0,
+                  0.0,
+                  0.0,
+                  58.0,
+                  0.0,
+                  0.0
+                ]
+              }
+            },
+            "geo_path": "path/to/boom",
+            "rp_dir": "RP",
+            "loop": false,
+            "duration": 2.4,
+            "animation": "mantis_wave",
+            "interpolation": "linear",
+            "override_previous_animation": false
+          },
+          "final_fault": "BAD_OP",
+          "final_text": "{\"op\": \"add_animation\", \"entity\": \"mantis\", \"animation\": \"mantis_wave\", \"tracks\": [\"object\", \"array\"], \"rotation\": {\"0.0\": [0, 0, 0], \"2.4\": [58, 0, 0]}, \"geo_path\": \"path/to/mantis_wave\", \"rp_dir\": \"RP\", \"loop\": true, \"duration\": 2.4, \"interpolation\": \"linear\", \"override_previous_animation\": true}"
+        },
+        {
+          "id": "anim_keyframe_track-05",
+          "fault": "WRONG_VALUE:tracks",
+          "recovered": false,
+          "first_text": "{\"op\":\"anim_keyframe_track\",\"entity\":\"gargoyle\",\"animation\":\"gargoyle_wave\",\"tracks\":{\"horn\":{\"rotation\":[0,0,0,46,0,0]}},\"geo_path\":\"path_to_gargoyle\",\"rp_dir\":\"RP\",\"loop\":false,\"duration\":1.4,\"animation_length\":1.4,\"interpolation\":\"linear",
+          "fault_detail": "WRONG_VALUE:tracks",
+          "payload": {
+            "op": "anim_keyframe_track",
+            "entity": "gargoyle",
+            "animation": "gargoyle_wave",
+            "tracks": {
+              "horn": {
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  46,
+                  0,
+                  0
+                ]
+              }
+            },
+            "geo_path": "path_to_gargoyle",
+            "rp_dir": "RP",
+            "loop": false,
+            "duration": 1.4,
+            "animation_length": 1.4,
+            "interpolation": "linear",
+            "override_previous_animation": false
+          },
+          "final_fault": "WRONG_VALUE:tracks",
+          "final_text": "{\"op\":\"anim_keyframe_track\",\"entity\":\"gargoyle\",\"animation\":\"gargoyle_wave\",\"tracks\":{\"horn\":{\"rotation\":[0,0,0,46,0,0]}},\"geo_path\":\"geo/gargoyle\",\"rp_dir\":\"RP\",\"loop\":true,\"duration\":1.4,\"animation_length\":1.4,\"interpolation\":\"linear\",\"override_previous_animation\":false}"
+        },
+        {
+          "id": "anim_keyframe_track-06",
+          "fault": "WRONG_VALUE:tracks",
+          "recovered": false,
+          "first_text": "{\"op\":\"anim_keyframe_track\",\"entity\":\"hound\",\"animation\":\"hound_wave\",\"tracks\":{\"blade\":{\"rotation\":[0,0,0,54,0,0]}},\"geo_path\":\"path_to_blade\",\"rp_dir\":\"RP\",\"loop\":true,\"duration\":1.2,\"animation_length\":1.2,\"interpolation\":\"linear\",\"overri",
+          "fault_detail": "WRONG_VALUE:tracks",
+          "payload": {
+            "op": "anim_keyframe_track",
+            "entity": "hound",
+            "animation": "hound_wave",
+            "tracks": {
+              "blade": {
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  54,
+                  0,
+                  0
+                ]
+              }
+            },
+            "geo_path": "path_to_blade",
+            "rp_dir": "RP",
+            "loop": true,
+            "duration": 1.2,
+            "animation_length": 1.2,
+            "interpolation": "linear",
+            "override_previous_animation": false
+          },
+          "final_fault": "WRONG_VALUE:tracks",
+          "final_text": "{\"op\":\"anim_keyframe_track\",\"entity\":\"hound\",\"animation\":\"hound_wave\",\"tracks\":{\"blade\":{\"rotation\":[0,0,0,54,0,0]}},\"geo_path\":\"path/to/anim\",\"rp_dir\":\"RP\",\"loop\":true,\"duration\":1.2,\"animation_length\":1.2,\"interpolation\":\"linear\",\"override_previous_animation\":false}"
+        },
+        {
+          "id": "anim_keyframe_track-07",
+          "fault": "CONTRACT:'/skiff/animations/skiff_wave' does not match '^[A-Za-z0-9_][A-Za-z0-9_./-]{0,200}$' @ $.geo_path",
+          "recovered": false,
+          "first_text": "{\"op\": \"anim_keyframe_track\", \"entity\": \"skiff\", \"animation\": \"skiff_wave\", \"tracks\": {\"wing\": {\"rotation\": [0.0, 0.0, 0.0, 28.0, 0.0, 0.0]}, \"body\": {\"rotation\": [0.0, 0.0, 0.0]}}, \"geo_path\": \"/skiff/animations/skiff_wave\", \"rp_dir\": \"RP\"",
+          "fault_detail": "CONTRACT:'/skiff/animations/skiff_wave' does not match '^[A-Za-z0-9_][A-Za-z0-9_./-]{0,200}$' @ $.geo_path",
+          "payload": {
+            "op": "anim_keyframe_track",
+            "entity": "skiff",
+            "animation": "skiff_wave",
+            "tracks": {
+              "wing": {
+                "rotation": [
+                  0.0,
+                  0.0,
+                  0.0,
+                  28.0,
+                  0.0,
+                  0.0
+                ]
+              },
+              "body": {
+                "rotation": [
+                  0.0,
+                  0.0,
+                  0.0
+                ]
+              }
+            },
+            "geo_path": "/skiff/animations/skiff_wave",
+            "rp_dir": "RP",
+            "loop": true,
+            "duration": 0.6,
+            "animation_length": 0.6,
+            "interpolation": "linear",
+            "override_previous_animation": false
+          },
+          "final_fault": "BAD_OP",
+          "final_text": "{\"op\": \"add_animation\", \"entity\": \"skiff\", \"animation\": \"skiff_wave\", \"tracks\": {\"wing\": {\"rotation\": {\"0.6\": [0, 0, 0, 28, 0, 0]}}}}"
+        },
+        {
+          "id": "anim_keyframe_track-08",
+          "fault": "WRONG_VALUE:tracks",
+          "recovered": false,
+          "first_text": "{\"op\": \"anim_keyframe_track\", \"entity\": \"turret\", \"animation\": \"turret_wave\", \"tracks\": {\"tentacle\": {\"rotation\": [0, 0, 0, 41, 0, 0]}}, \"geo_path\": \"path/to/turret_tentacle\", \"rp_dir\": \"RP\", \"loop\": false, \"duration\": 0.6, \"animation_lengt",
+          "fault_detail": "WRONG_VALUE:tracks",
+          "payload": {
+            "op": "anim_keyframe_track",
+            "entity": "turret",
+            "animation": "turret_wave",
+            "tracks": {
+              "tentacle": {
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  41,
+                  0,
+                  0
+                ]
+              }
+            },
+            "geo_path": "path/to/turret_tentacle",
+            "rp_dir": "RP",
+            "loop": false,
+            "duration": 0.6,
+            "animation_length": 0.6,
+            "interpolation": "linear",
+            "override_previous_animation": false
+          },
+          "final_fault": "CONTRACT:'' does not match '^[A-Za-z0-9_][A-Za-z0-9_./-]{0,200}$' @ $.geo_path",
+          "final_text": "{\"op\": \"anim_keyframe_track\", \"entity\": \"turret\", \"animation\": \"turret_wave\", \"tracks\": {\"tentacle\": {\"rotation\": [0.0, 0.0, 0.0, 41.0, 0.0, 0.0]}, \"object\": {}}, \"geo_path\": \"\", \"rp_dir\": \"RP\", \"loop\": false, \"duration\": 0.6, \"animation_length\": 0.6, \"interpolation\": \"linear\", \"override_previous_animation\": false}"
+        },
+        {
+          "id": "anim_keyframe_track-09",
+          "fault": "WRONG_VALUE:tracks",
+          "recovered": false,
+          "first_text": "{\"op\":\"anim_keyframe_track\",\"entity\":\"walker\",\"animation\":\"walker_wave\",\"tracks\":{\"arm\":{\"rotation\":[0.0,0.0,0.0,50.0,0.0,0.0]}},\"geo_path\":\"path/to/arm\",\"rp_dir\":\"RP\",\"loop\":true,\"duration\":3.1,\"animation_length\":3.1,\"interpolation\":\"linea",
+          "fault_detail": "WRONG_VALUE:tracks",
+          "payload": {
+            "op": "anim_keyframe_track",
+            "entity": "walker",
+            "animation": "walker_wave",
+            "tracks": {
+              "arm": {
+                "rotation": [
+                  0.0,
+                  0.0,
+                  0.0,
+                  50.0,
+                  0.0,
+                  0.0
+                ]
+              }
+            },
+            "geo_path": "path/to/arm",
+            "rp_dir": "RP",
+            "loop": true,
+            "duration": 3.1,
+            "animation_length": 3.1,
+            "interpolation": "linear",
+            "override_previous_animation": false
+          },
+          "final_fault": "CONTRACT:'' does not match '^[A-Za-z0-9_][A-Za-z0-9_./-]{0,200}$' @ $.geo_path",
+          "final_text": "{\"op\": \"anim_keyframe_track\", \"entity\": \"walker\", \"animation\": \"walker_wave\", \"tracks\": {\"arm\": {\"rotation\": {\"0.0\": [0,0,0], \"3.1\": [50,0,0]}}}, \"geo_path\": \"\", \"rp_dir\": \"RP\", \"loop\": false, \"duration\": 3.1, \"animation_length\": 3.1, \"interpolation\": \"linear\", \"override_previous_animation\": false}"
+        },
+        {
+          "id": "anim_keyframe_track-10",
+          "fault": "WRONG_VALUE:tracks",
+          "recovered": false,
+          "first_text": "{\"op\":\"anim_keyframe_track\",\"entity\":\"scarab\",\"animation\":\"scarab_wave\",\"tracks\":{\"fin\":{\"rotation\":[0.0,0.0,0.0,55.0,0.0,0.0]}},\"geo_path\":\"path_to_fin\",\"rp_dir\":\"RP\",\"loop\":true,\"duration\":2.5,\"animation_length\":2.5,\"interpolation\":\"linea",
+          "fault_detail": "WRONG_VALUE:tracks",
+          "payload": {
+            "op": "anim_keyframe_track",
+            "entity": "scarab",
+            "animation": "scarab_wave",
+            "tracks": {
+              "fin": {
+                "rotation": [
+                  0.0,
+                  0.0,
+                  0.0,
+                  55.0,
+                  0.0,
+                  0.0
+                ]
+              }
+            },
+            "geo_path": "path_to_fin",
+            "rp_dir": "RP",
+            "loop": true,
+            "duration": 2.5,
+            "animation_length": 2.5,
+            "interpolation": "linear",
+            "override_previous_animation": false
+          },
+          "final_fault": "BAD_OP",
+          "final_text": "{\"op\": \"anim_keyframe_track\", \"entity\": \"scarab\", \"animation\": \"scarab_wave\", \"tracks\": {\"fin\": {\"rotation\": {\"0.0\": [0, 0, 0], \"2.5\": [55, 0, 0]}}, \"geo_path\": \"path/to/scarab\", \"rp_dir\": \"RP\", \"loop\": true, \"duration\": 2.5, \"interpolation\": \"linear\", \"override_previous_animation\": false}"
+        },
+        {
+          "id": "anim_keyframe_track-11",
+          "fault": "WRONG_VALUE:tracks",
+          "recovered": false,
+          "first_text": "{\"op\":\"anim_keyframe_track\",\"entity\":\"kraken\",\"animation\":\"kraken_wave\",\"tracks\":{\"mast\":{\"rotation\":[0,0,0,39,0,0]}},\"geo_path\":\"path_to_kraken_mast\",\"rp_dir\":\"RP\",\"loop\":true,\"duration\":0.7,\"animation_length\":0.7,\"interpolation\":\"linear\",",
+          "fault_detail": "WRONG_VALUE:tracks",
+          "payload": {
+            "op": "anim_keyframe_track",
+            "entity": "kraken",
+            "animation": "kraken_wave",
+            "tracks": {
+              "mast": {
+                "rotation": [
+                  0,
+                  0,
+                  0,
+                  39,
+                  0,
+                  0
+                ]
+              }
+            },
+            "geo_path": "path_to_kraken_mast",
+            "rp_dir": "RP",
+            "loop": true,
+            "duration": 0.7,
+            "animation_length": 0.7,
+            "interpolation": "linear",
+            "override_previous_animation": false
+          },
+          "final_fault": "WRONG_VALUE:duration",
+          "final_text": "{\"op\": \"anim_keyframe_track\", \"entity\": \"kraken\", \"animation\": \"kraken_wave\", \"tracks\": {\"mast\": {\"rotation\": {\"0.0\": [0,0,0], \"0.7\": [39,0,0]}}, \"loop\": true, \"duration\": 0.7, \"interpolation\": \"linear\"}}"
+        }
+      ],
+      "vram_delta_mb": 4690
+    },
+    "mesh_extrude_taper": {
+      "samples": 12,
+      "pass_at_1": 0.3333,
+      "pass_after_retry": 0.5,
+      "gbnf_forced_token_rate": 0.4682,
+      "forced_rate_source": "hf_estimate",
+      "avg_latency_ms": 1068.4,
+      "retry_count": 15,
+      "top_faults": {
+        "CONTRACT": 5,
+        "NO_JSON": 3
+      },
+      "misses": [
+        {
+          "id": "mesh_extrude_taper-00",
+          "fault": "CONTRACT:None is not valid under any of the given schemas @ $.end_size",
+          "recovered": false,
+          "first_text": "{\"op\":\"mesh_extrude_taper\",\"model\":\"wyvern\",\"bone\":\"tail\",\"length\":20.4,\"axis\":\"+x\",\"segments\":4,\"start_size\":5,\"end_size\":null,\"taper_curve\":null,\"bend_deg\":0,\"bend_axis\":\"+x\",\"overlap\":16,\"joint_limits\":{},\"joint_tolerance\":1}",
+          "fault_detail": "CONTRACT:None is not valid under any of the given schemas @ $.end_size",
+          "payload": {
+            "op": "mesh_extrude_taper",
+            "model": "wyvern",
+            "bone": "tail",
+            "length": 20.4,
+            "axis": "+x",
+            "segments": 4,
+            "start_size": 5,
+            "end_size": null,
+            "taper_curve": null,
+            "bend_deg": 0,
+            "bend_axis": "+x",
+            "overlap": 16,
+            "joint_limits": {},
+            "joint_tolerance": 1
+          },
+          "final_fault": "CONTRACT:None is not valid under any of the given schemas @ $.taper_curve",
+          "final_text": "{\"op\": \"mesh_extrude_taper\", \"model\": \"wyvern\", \"bone\": \"tail\", \"length\": 20.4, \"start_size\": 5, \"segments\": 4, \"axis\": \"+x\", \"taper_curve\": null, \"bend_deg\": 0, \"bend_axis\": \"+x\", \"overlap\": 0, \"joint_limits\": {}, \"joint_tolerance\": 0}"
+        },
+        {
+          "id": "mesh_extrude_taper-02",
+          "fault": "NO_JSON",
+          "recovered": true,
+          "first_text": "{\"op\":\"mesh_extrude_taper\",\"model\":\"drake\",\"bone\":\"leg\",\"length\":22.9,\"start_size\":6,\"parent\":\"drake\",\"start\":[0.0,0.0,0.0],\"axis\":x,\"segments\":4,\"end_size\":[6,6,6,6],\"taper_curve\":null,\"bend_deg\":0,\"bend_axis\":x,\"overlap\":16,\"joint_limits\"",
+          "fault_detail": "NO_JSON",
+          "payload": null
+        },
+        {
+          "id": "mesh_extrude_taper-03",
+          "fault": "CONTRACT:'z' is not one of ['+x', '-x', '+y', '-y', '+z', '-z'] @ $.axis",
+          "recovered": false,
+          "first_text": "{\"op\": \"mesh_extrude_taper\", \"model\": \"sentinel\", \"bone\": \"claw\", \"length\": 5.3, \"start_size\": 6, \"segments\": 5, \"axis\": \"z\", \"taper_curve\": null, \"bend_deg\": 0, \"bend_axis\": \"z\", \"overlap\": 0, \"joint_limits\": {}, \"joint_tolerance\": 0}",
+          "fault_detail": "CONTRACT:'z' is not one of ['+x', '-x', '+y', '-y', '+z', '-z'] @ $.axis",
+          "payload": {
+            "op": "mesh_extrude_taper",
+            "model": "sentinel",
+            "bone": "claw",
+            "length": 5.3,
+            "start_size": 6,
+            "segments": 5,
+            "axis": "z",
+            "taper_curve": null,
+            "bend_deg": 0,
+            "bend_axis": "z",
+            "overlap": 0,
+            "joint_limits": {},
+            "joint_tolerance": 0
+          },
+          "final_fault": "CONTRACT:'z' is not one of ['+x', '-x', '+y', '-y', '+z', '-z'] @ $.axis",
+          "final_text": "{\"op\": \"mesh_extrude_taper\", \"model\": \"sentinel\", \"bone\": \"claw\", \"length\": 5.3, \"start_size\": 6, \"segments\": 5, \"axis\": \"z\", \"taper_curve\": null, \"bend_deg\": 0, \"bend_axis\": \"z\", \"overlap\": 0, \"joint_limits\": {}, \"joint_tolerance\": 0}"
+        },
+        {
+          "id": "mesh_extrude_taper-05",
+          "fault": "NO_JSON",
+          "recovered": true,
+          "first_text": "{\"op\":\"mesh_extrude_taper\",\"model\":\"gargoyle\",\"bone\":\"horn\",\"length\":25.3,\"start_size\":5,\"segments\":4,\"axis\":-z,\"taper_curve\":null,\"bend_deg\":0,\"bend_axis\":null,\"overlap\":16,\"joint_limits\":{},\"joint_tolerance\":1}",
+          "fault_detail": "NO_JSON",
+          "payload": null
+        },
+        {
+          "id": "mesh_extrude_taper-07",
+          "fault": "NO_JSON",
+          "recovered": false,
+          "first_text": "{\"op\":\"mesh_extrude_taper\",\"model\":\"skiff\",\"bone\":\"wing\",\"length\":13.6,\"start_size\":6,\"segments\":6,\"axis\":x,\"taper_curve\":null,\"bend_deg\":0,\"bend_axis\":x,\"overlap\":16,\"joint_limits\":{},\"joint_tolerance\":1.0}",
+          "fault_detail": "NO_JSON",
+          "payload": null,
+          "final_fault": "CONTRACT:'+x' is not one of ['x', 'y', 'z'] @ $.bend_axis",
+          "final_text": "{\"op\": \"mesh_extrude_taper\", \"model\": \"skiff\", \"bone\": \"wing\", \"length\": 13.6, \"start_size\": 6, \"parent\": \"skiff\", \"start\": [0, 0, 0], \"axis\": \"+x\", \"segments\": 6, \"end_size\": 6, \"taper_curve\": \"linear\", \"bend_deg\": 0, \"bend_axis\": \"+x\", \"overlap\": 0, \"joint_limits\": {}, \"joint_tolerance\": 0}"
+        },
+        {
+          "id": "mesh_extrude_taper-08",
+          "fault": "CONTRACT:None is not valid under any of the given schemas @ $.taper_curve",
+          "recovered": false,
+          "first_text": "{\"op\":\"mesh_extrude_taper\",\"model\":\"turret\",\"bone\":\"tentacle\",\"length\":11.5,\"axis\":\"-x\",\"segments\":2,\"start_size\":8,\"end_size\":8,\"taper_curve\":null,\"bend_deg\":0,\"bend_axis\":\"z\",\"overlap\":16,\"joint_limits\":{},\"joint_tolerance\":2}",
+          "fault_detail": "CONTRACT:None is not valid under any of the given schemas @ $.taper_curve",
+          "payload": {
+            "op": "mesh_extrude_taper",
+            "model": "turret",
+            "bone": "tentacle",
+            "length": 11.5,
+            "axis": "-x",
+            "segments": 2,
+            "start_size": 8,
+            "end_size": 8,
+            "taper_curve": null,
+            "bend_deg": 0,
+            "bend_axis": "z",
+            "overlap": 16,
+            "joint_limits": {},
+            "joint_tolerance": 2
+          },
+          "final_fault": "CONTRACT:None is not valid under any of the given schemas @ $.taper_curve",
+          "final_text": "{\"op\": \"mesh_extrude_taper\", \"model\": \"turret\", \"bone\": \"tentacle\", \"length\": 11.5, \"start_size\": 8, \"axis\": \"-x\", \"segments\": 2, \"start\": [-11.5, 0, 0], \"taper_curve\": null, \"bend_deg\": 45, \"bend_axis\": \"x\", \"overlap\": 16, \"joint_limits\": {}, \"joint_tolerance\": 0.5}"
+        },
+        {
+          "id": "mesh_extrude_taper-09",
+          "fault": "CONTRACT:'x' is not one of ['+x', '-x', '+y', '-y', '+z', '-z'] @ $.axis",
+          "recovered": false,
+          "first_text": "{\"op\":\"mesh_extrude_taper\",\"model\":\"walker\",\"bone\":\"arm\",\"length\":4.6,\"axis\":\"x\",\"segments\":2,\"start_size\":3,\"taper_curve\":\"linear\",\"bend_deg\":0,\"bend_axis\":\"x\"}",
+          "fault_detail": "CONTRACT:'x' is not one of ['+x', '-x', '+y', '-y', '+z', '-z'] @ $.axis",
+          "payload": {
+            "op": "mesh_extrude_taper",
+            "model": "walker",
+            "bone": "arm",
+            "length": 4.6,
+            "axis": "x",
+            "segments": 2,
+            "start_size": 3,
+            "taper_curve": "linear",
+            "bend_deg": 0,
+            "bend_axis": "x"
+          },
+          "final_fault": "CONTRACT:None is not valid under any of the given schemas @ $.taper_curve",
+          "final_text": "{\"op\": \"mesh_extrude_taper\", \"model\": \"walker\", \"bone\": \"arm\", \"length\": 4.6, \"start_size\": 3, \"segments\": 2, \"axis\": \"+x\", \"taper_curve\": null, \"bend_deg\": 0, \"bend_axis\": \"+x\", \"overlap\": 0, \"joint_limits\": {}, \"joint_tolerance\": 0}"
+        },
+        {
+          "id": "mesh_extrude_taper-11",
+          "fault": "CONTRACT:None is not valid under any of the given schemas @ $.taper_curve",
+          "recovered": false,
+          "first_text": "{\"op\": \"mesh_extrude_taper\", \"model\": \"kraken\", \"bone\": \"mast\", \"length\": 18.6, \"start_size\": 6, \"segments\": 4, \"axis\": \"-z\", \"taper_curve\": null, \"bend_deg\": 0, \"bend_axis\": \"z\"}",
+          "fault_detail": "CONTRACT:None is not valid under any of the given schemas @ $.taper_curve",
+          "payload": {
+            "op": "mesh_extrude_taper",
+            "model": "kraken",
+            "bone": "mast",
+            "length": 18.6,
+            "start_size": 6,
+            "segments": 4,
+            "axis": "-z",
+            "taper_curve": null,
+            "bend_deg": 0,
+            "bend_axis": "z"
+          },
+          "final_fault": "CONTRACT:None is not valid under any of the given schemas @ $.taper_curve",
+          "final_text": "{\"op\": \"mesh_extrude_taper\", \"model\": \"kraken\", \"bone\": \"mast\", \"length\": 18.6, \"start_size\": 6, \"axis\": \"-z\", \"segments\": 4, \"taper_curve\": null, \"bend_deg\": 0, \"bend_axis\": \"z\", \"overlap\": 0, \"joint_limits\": {}, \"joint_tolerance\": 0}"
+        }
+      ],
+      "vram_delta_mb": 4505
+    },
+    "compile_geo_part": {
+      "samples": 12,
+      "pass_at_1": 0.5,
+      "pass_after_retry": 0.5,
+      "gbnf_forced_token_rate": 0.0382,
+      "forced_rate_source": "llama_cpp_gbnf",
+      "avg_latency_ms": 624.7,
+      "retry_count": 12,
+      "top_faults": {
+        "WRONG_VALUE": 6
+      },
+      "misses": [
+        {
+          "id": "compile_geo_part-02",
+          "fault": "WRONG_VALUE:model",
+          "recovered": false,
+          "first_text": "{\"op\":\"compile_geo_part\",\"bone\":\"leg\",\"parent\":\"fin\",\"origin\":[2.8,15.2,-6.9],\"size\":[4,5,8],\"rig\":\"block\"}",
+          "fault_detail": "WRONG_VALUE:model",
+          "payload": {
+            "op": "compile_geo_part",
+            "bone": "leg",
+            "parent": "fin",
+            "origin": [
+              2.8,
+              15.2,
+              -6.9
+            ],
+            "size": [
+              4,
+              5,
+              8
+            ],
+            "rig": "block"
+          },
+          "final_fault": "WRONG_VALUE:model",
+          "final_text": "{\"op\": \"compile_geo_part\", \"bone\": \"leg\", \"parent\": \"fin\", \"origin\": [2.8, 15.2, -6.9], \"size\": [4, 5, 8], \"kind\": \"entity\"}"
+        },
+        {
+          "id": "compile_geo_part-03",
+          "fault": "WRONG_VALUE:model",
+          "recovered": false,
+          "first_text": "{\"op\":\"compile_geo_part\",\"bone\":\"claw\",\"parent\":\"mast\",\"origin\":[5.3,15.1,4.3],\"size\":[3,7,2]}",
+          "fault_detail": "WRONG_VALUE:model",
+          "payload": {
+            "op": "compile_geo_part",
+            "bone": "claw",
+            "parent": "mast",
+            "origin": [
+              5.3,
+              15.1,
+              4.3
+            ],
+            "size": [
+              3,
+              7,
+              2
+            ]
+          },
+          "final_fault": "WRONG_VALUE:model",
+          "final_text": "{\"op\": \"compile_geo_part\", \"bone\": \"claw\", \"parent\": \"mast\", \"origin\": [5.3, 15.1, 4.3], \"size\": [3, 7, 2]}"
+        },
+        {
+          "id": "compile_geo_part-06",
+          "fault": "WRONG_VALUE:model",
+          "recovered": false,
+          "first_text": "{\"op\":\"compile_geo_part\",\"bone\":\"blade\",\"parent\":\"leg\",\"origin\":[2.9,22.5,-2.8],\"size\":[5,4,8],\"rotation\":[0,0,0],\"inflate\":0}",
+          "fault_detail": "WRONG_VALUE:model",
+          "payload": {
+            "op": "compile_geo_part",
+            "bone": "blade",
+            "parent": "leg",
+            "origin": [
+              2.9,
+              22.5,
+              -2.8
+            ],
+            "size": [
+              5,
+              4,
+              8
+            ],
+            "rotation": [
+              0,
+              0,
+              0
+            ],
+            "inflate": 0
+          },
+          "final_fault": "WRONG_VALUE:model",
+          "final_text": "{\"op\": \"compile_geo_part\", \"bone\": \"blade\", \"parent\": \"leg\", \"origin\": [2.9, 22.5, -2.8], \"size\": [5, 4, 8], \"kind\": \"entity\"}"
+        },
+        {
+          "id": "compile_geo_part-07",
+          "fault": "WRONG_VALUE:model",
+          "recovered": false,
+          "first_text": "{\"op\":\"compile_geo_part\",\"bone\":\"wing\",\"parent\":\"claw\",\"origin\":[-5.4,8.3,3.3],\"size\":[5,1,5]}",
+          "fault_detail": "WRONG_VALUE:model",
+          "payload": {
+            "op": "compile_geo_part",
+            "bone": "wing",
+            "parent": "claw",
+            "origin": [
+              -5.4,
+              8.3,
+              3.3
+            ],
+            "size": [
+              5,
+              1,
+              5
+            ]
+          },
+          "final_fault": "WRONG_VALUE:model",
+          "final_text": "{\"op\": \"compile_geo_part\", \"bone\": \"wing\", \"parent\": \"claw\", \"origin\": [-5.4, 8.3, 3.3], \"size\": [5, 1, 5], \"kind\": \"entity\"}"
+        },
+        {
+          "id": "compile_geo_part-09",
+          "fault": "WRONG_VALUE:model",
+          "recovered": false,
+          "first_text": "{\"op\":\"compile_geo_part\",\"bone\":\"arm\",\"parent\":\"horn\",\"origin\":[3.6,3.9,-7.7],\"size\":[8,6,7]}",
+          "fault_detail": "WRONG_VALUE:model",
+          "payload": {
+            "op": "compile_geo_part",
+            "bone": "arm",
+            "parent": "horn",
+            "origin": [
+              3.6,
+              3.9,
+              -7.7
+            ],
+            "size": [
+              8,
+              6,
+              7
+            ]
+          },
+          "final_fault": "WRONG_VALUE:model",
+          "final_text": "{\"op\": \"compile_geo_part\", \"bone\": \"arm\", \"parent\": \"horn\", \"origin\": [3.6, 3.9, -7.7], \"size\": [8, 6, 7]}"
+        },
+        {
+          "id": "compile_geo_part-11",
+          "fault": "WRONG_VALUE:model",
+          "recovered": false,
+          "first_text": "{\"op\":\"compile_geo_part\",\"bone\":\"mast\",\"parent\":\"wing\",\"origin\":[-4.9,19.6,-0.8],\"size\":[7,5,8],\"rig\":\"block\"}",
+          "fault_detail": "WRONG_VALUE:model",
+          "payload": {
+            "op": "compile_geo_part",
+            "bone": "mast",
+            "parent": "wing",
+            "origin": [
+              -4.9,
+              19.6,
+              -0.8
+            ],
+            "size": [
+              7,
+              5,
+              8
+            ],
+            "rig": "block"
+          },
+          "final_fault": "WRONG_VALUE:model",
+          "final_text": "{\"op\": \"compile_geo_part\", \"bone\": \"mast\", \"parent\": \"wing\", \"origin\": [-4.9, 19.6, -0.8], \"size\": [7, 5, 8], \"kind\": \"entity\"}"
+        }
+      ],
+      "vram_delta_mb": 4537
+    }
+  },
+  "legs": [
+    {
+      "leg": "text:8080",
+      "port": 8080,
+      "gguf": "C:\\Users\\Nkara\\models\\moe-lab\\quants\\LFM2-8B-A1B-forge-v3-mixed-IQ3_M.gguf",
+      "mmproj": null,
+      "vram_baseline_mb": 1561,
+      "pid": 7020,
+      "vram_loaded_mb": 5141,
+      "branches": [
+        "mesh_mirror",
+        "anim_controller_graph",
+        "anim_keyframe_track",
+        "mesh_extrude_taper",
+        "compile_geo_part"
+      ],
+      "pid_exited": true,
+      "vram_after_teardown_mb": 1601,
+      "vram_delta_after_teardown_mb": 40,
+      "ok": true
+    }
+  ],
+  "frontier_reference": {
+    "antigravity": {
+      "mesh_bevel_chamfer": {
+        "samples": 7,
+        "pass_rate": 1.0,
+        "avg_latency_ms": 26.7
+      },
+      "mesh_extrude_taper": {
+        "samples": 5,
+        "pass_rate": 1.0,
+        "avg_latency_ms": 28.0
+      },
+      "mesh_mirror": {
+        "samples": 2,
+        "pass_rate": 1.0,
+        "avg_latency_ms": 31.5
+      },
+      "mesh_auto_uv": {
+        "samples": 2,
+        "pass_rate": 1.0,
+        "avg_latency_ms": 23.5
+      },
+      "anim_procedural_cycle": {
+        "samples": 6,
+        "pass_rate": 1.0,
+        "avg_latency_ms": 28.7
+      },
+      "anim_controller_graph": {
+        "samples": 2,
+        "pass_rate": 1.0,
+        "avg_latency_ms": 39.0
+      },
+      "paint_pbr": {
+        "samples": 2,
+        "pass_rate": 1.0,
+        "avg_latency_ms": 156.0
+      },
+      "compile_geo_archetype": {
+        "samples": 1,
+        "pass_rate": 1.0,
+        "avg_latency_ms": 46.0
+      },
+      "compile_geo_part": {
+        "samples": 6,
+        "pass_rate": 1.0,
+        "avg_latency_ms": 28.5
+      },
+      "anim_keyframe_track": {
+        "samples": 3,
+        "pass_rate": 1.0,
+        "avg_latency_ms": 31.0
+      }
+    }
+  },
+  "decoding": "greedy; Pass@1 on the unconstrained completion; forced-token rate = grammar interventions of a real llama.cpp GBNF run (text branches); render_rig_views has no grammar (not_applicable)",
+  "model": "lfm2-v3-mixed-iq3m",
+  "isolated_db": "C:\\Users\\Nkara\\ai-local-model-moe-research-and-tool-repo\\benchmarks\\gauntlet_telemetry.sqlite"
+}
