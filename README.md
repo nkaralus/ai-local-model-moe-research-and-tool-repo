@@ -22,7 +22,7 @@ This repository is strictly decoupled from runtime and evaluation repos. Do **no
 - `qwen-forge-v1` text GGUF: `sb.mesh_mirror` (`1.0`, `forced=0.0`), `sb.compile_geo_archetype` (`1.0`, `forced=0.0`), `sb.compile_geo` (**`1.0` (`12/12`, post-prompt-fix 12:03 PM run)**).
 
 > [!NOTE]
-> **Telemetry Isolation Finding (19:26–19:30):** Earlier `LFM2-8B-A1B` Gauntlet sweeps invoked `mule_protocol.gauntlet_bench` without an isolated DB, which logged `LFM2` rows under `local_qwen / q1_adapter`. That was a telemetry leak from `moe-lab`, not a `qwen-forge-v1` regression. All future `moe-lab` sweeps must isolate `FORGE_BUS_DB` and `--db` to `benchmarks/moe_lab_telemetry.db`.
+> **Telemetry Isolation Finding (19:26â€“19:30):** Earlier `LFM2-8B-A1B` Gauntlet sweeps invoked `mule_protocol.gauntlet_bench` without an isolated DB, which logged `LFM2` rows under `local_qwen / q1_adapter`. That was a telemetry leak from `moe-lab`, not a `qwen-forge-v1` regression. All future `moe-lab` sweeps must isolate `FORGE_BUS_DB` and `--db` to `benchmarks/moe_lab_telemetry.db`.
 
 ## Measured Results Summary (RTX 5070)
 
@@ -39,8 +39,10 @@ This repository is strictly decoupled from runtime and evaluation repos. Do **no
 
 ## Repository Structure
 
-- [`research/models_matrix.json`](research/models_matrix.json) — Structured specs for candidate sub-20B MoE, hybrid-SSM, dense, and ternary models.
-- [`recipes/`](recipes/) — Mixed-precision `--tensor-type` quantization recipes and Windows CLI length workaround notes.
-- [`calibration/build_corpus.md`](calibration/build_corpus.md) — `llama-imatrix` domain corpus recipe.
-- [`benchmarks/schema.json`](benchmarks/schema.json) — Pareto row JSON schema matching `/digest`.
-- [`scripts/README.md`](scripts/README.md) — Read-only Gauntlet invocation and mandatory single-slot GPU teardown rules.
+- [`research/models_matrix.json`](research/models_matrix.json) â€” Structured specs for candidate sub-20B MoE, hybrid-SSM, dense, and ternary models.
+- [`recipes/`](recipes/) â€” Mixed-precision `--tensor-type` quantization recipes and Windows CLI length workaround notes.
+- [`calibration/build_corpus.md`](calibration/build_corpus.md) â€” `llama-imatrix` domain corpus recipe.
+- [`benchmarks/schema.json`](benchmarks/schema.json) â€” Pareto row JSON schema matching `/digest`.
+- [`scripts/README.md`](scripts/README.md) â€” Read-only Gauntlet invocation and mandatory single-slot GPU teardown rules.
+
+**Latest checkpoint:** [MoE lab pause summary (2026-12-18)](research/moe_lab_checkpoint_20261218.md)
