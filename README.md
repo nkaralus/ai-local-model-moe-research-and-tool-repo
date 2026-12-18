@@ -17,8 +17,8 @@ This repository is strictly decoupled from runtime and evaluation repos. Do **no
 
 ## Current Live Baseline
 
-- `bedrock-forge-2` at `5626936`
-- `mule-protocol` at `421fa16`
+- `bedrock-forge-2` at `a104168`
+- `mule-protocol` at `134165a`
 - `qwen-forge-v1` text GGUF: `sb.mesh_mirror` (`1.0`, `forced=0.0`), `sb.compile_geo_archetype` (`1.0`, `forced=0.0`), `sb.compile_geo` (**`1.0` (`12/12`, post-prompt-fix 12:03 PM run)**).
 
 > [!NOTE]
