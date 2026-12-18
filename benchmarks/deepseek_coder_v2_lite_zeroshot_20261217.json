@@ -1,0 +1,901 @@
+{
+  "ok": true,
+  "session": "gauntlet-20261218T025223",
+  "backend": "llama.cpp",
+  "stage": "2A",
+  "text_model": "DeepSeek-Coder-V2-Lite-Instruct-IQ4_XS.gguf",
+  "vision_model": null,
+  "tasks": 132,
+  "per_branch": {
+    "mesh_mirror": {
+      "samples": 12,
+      "pass_at_1": 0.5,
+      "pass_after_retry": 0.5833,
+      "gbnf_forced_token_rate": 0.0595,
+      "forced_rate_source": "llama_cpp_gbnf",
+      "avg_latency_ms": 1401.4,
+      "retry_count": 11,
+      "top_faults": {
+        "WRONG_VALUE": 6
+      },
+      "misses": [
+        {
+          "id": "mesh_mirror-00",
+          "fault": "WRONG_VALUE:about",
+          "recovered": false,
+          "first_text": "{\"op\": \"mesh_mirror\", \"model\": \"wyvern\", \"bones\": [\"arm_left\", \"leg_left\", \"wing_left\"], \"uv_flip\": true}",
+          "fault_detail": "WRONG_VALUE:about",
+          "payload": {
+            "op": "mesh_mirror",
+            "model": "wyvern",
+            "bones": [
+              "arm_left",
+              "leg_left",
+              "wing_left"
+            ],
+            "uv_flip": true
+          },
+          "final_fault": "WRONG_VALUE:about",
+          "final_text": "{\"op\": \"mesh_mirror\", \"model\": \"wyvern\", \"bones\": [\"arm_left\", \"leg_left\", \"wing_left\"], \"overwrite\": false, \"uv_flip\": false}"
+        },
+        {
+          "id": "mesh_mirror-03",
+          "fault": "WRONG_VALUE:about",
+          "recovered": false,
+          "first_text": "{\"op\": \"mesh_mirror\", \"model\": \"sentinel\", \"bones\": [\"tail_left\", \"horn_left\", \"fin_left\"], \"uv_flip\": true}\n<|im_end|>",
+          "fault_detail": "WRONG_VALUE:about",
+          "payload": {
+            "op": "mesh_mirror",
+            "model": "sentinel",
+            "bones": [
+              "tail_left",
+              "horn_left",
+              "fin_left"
+            ],
+            "uv_flip": true
+          },
+          "final_fault": "WRONG_VALUE:about",
+          "final_text": "{\"op\": \"mesh_mirror\", \"model\": \"sentinel\", \"bones\": [\"tail_left\", \"horn_left\", \"fin_left\"], \"uv_flip\": true}"
+        },
+        {
+          "id": "mesh_mirror-04",
+          "fault": "WRONG_VALUE:about",
+          "recovered": false,
+          "first_text": "{\"op\": \"mesh_mirror\", \"model\": \"mantis\", \"bones\": [\"horn_left\", \"fin_left\"], \"overwrite\": true, \"uv_flip\": false}\n<|im_end|>",
+          "fault_detail": "WRONG_VALUE:about",
+          "payload": {
+            "op": "mesh_mirror",
+            "model": "mantis",
+            "bones": [
+              "horn_left",
+              "fin_left"
+            ],
+            "overwrite": true,
+            "uv_flip": false
+          },
+          "final_fault": "WRONG_VALUE:about",
+          "final_text": "{\"op\": \"mesh_mirror\", \"model\": \"mantis\", \"bones\": [\"horn_left\", \"fin_left\"], \"overwrite\": false, \"uv_flip\": false}"
+        },
+        {
+          "id": "mesh_mirror-06",
+          "fault": "WRONG_VALUE:about",
+          "recovered": false,
+          "first_text": "{\"op\": \"mesh_mirror\", \"model\": \"hound\", \"bones\": [\"claw_left\", \"tentacle_left\"], \"overwrite\": false, \"uv_flip\": false}",
+          "fault_detail": "WRONG_VALUE:about",
+          "payload": {
+            "op": "mesh_mirror",
+            "model": "hound",
+            "bones": [
+              "claw_left",
+              "tentacle_left"
+            ],
+            "overwrite": false,
+            "uv_flip": false
+          },
+          "final_fault": "WRONG_VALUE:about",
+          "final_text": "{\"op\": \"mesh_mirror\", \"model\": \"hound\", \"bones\": [\"claw_left\", \"tentacle_left\"], \"overwrite\": false, \"uv_flip\": true}"
+        },
+        {
+          "id": "mesh_mirror-07",
+          "fault": "WRONG_VALUE:about",
+          "recovered": false,
+          "first_text": "{\"op\": \"mesh_mirror\", \"model\": \"skiff\", \"bones\": [\"tentacle_left\", \"antenna_left\", \"blade_left\"], \"overwrite\": true, \"uv_flip\": false}\n<|im_end|>",
+          "fault_detail": "WRONG_VALUE:about",
+          "payload": {
+            "op": "mesh_mirror",
+            "model": "skiff",
+            "bones": [
+              "tentacle_left",
+              "antenna_left",
+              "blade_left"
+            ],
+            "overwrite": true,
+            "uv_flip": false
+          },
+          "final_fault": "WRONG_VALUE:about",
+          "final_text": "{\"op\": \"mesh_mirror\", \"model\": \"skiff\", \"bones\": [\"tentacle_left\", \"antenna_left\", \"blade_left\"], \"overwrite\": false, \"uv_flip\": false}"
+        },
+        {
+          "id": "mesh_mirror-11",
+          "fault": "WRONG_VALUE:about",
+          "recovered": true,
+          "first_text": "{\"op\": \"mesh_mirror\", \"model\": \"kraken\", \"bones\": [\"boom_left\", \"arm_left\"], \"overwrite\": false, \"uv_flip\": false}\n<|im_end|>",
+          "fault_detail": "WRONG_VALUE:about",
+          "payload": {
+            "op": "mesh_mirror",
+            "model": "kraken",
+            "bones": [
+              "boom_left",
+              "arm_left"
+            ],
+            "overwrite": false,
+            "uv_flip": false
+          }
+        }
+      ],
+      "vram_delta_mb": 9345
+    },
+    "compile_geo_archetype": {
+      "samples": 12,
+      "pass_at_1": 1.0,
+      "pass_after_retry": 1.0,
+      "gbnf_forced_token_rate": 0.0,
+      "forced_rate_source": "llama_cpp_gbnf",
+      "avg_latency_ms": 397.1,
+      "retry_count": 0,
+      "top_faults": {},
+      "misses": [],
+      "vram_delta_mb": 9639
+    },
+    "compile_geo": {
+      "samples": 12,
+      "pass_at_1": 1.0,
+      "pass_after_retry": 1.0,
+      "gbnf_forced_token_rate": 0.011,
+      "forced_rate_source": "llama_cpp_gbnf",
+      "avg_latency_ms": 411.0,
+      "retry_count": 0,
+      "top_faults": {},
+      "misses": [],
+      "vram_delta_mb": 9640
+    },
+    "compile_geo_part": {
+      "samples": 12,
+      "pass_at_1": 0.0833,
+      "pass_after_retry": 0.5,
+      "gbnf_forced_token_rate": 0.0343,
+      "forced_rate_source": "llama_cpp_gbnf",
+      "avg_latency_ms": 1849.8,
+      "retry_count": 20,
+      "top_faults": {
+        "WRONG_VALUE": 7,
+        "CONTRACT": 4
+      },
+      "misses": [
+        {
+          "id": "compile_geo_part-00",
+          "fault": "WRONG_VALUE:parent",
+          "recovered": false,
+          "first_text": "{\"op\": \"compile_geo_part\", \"bone\": \"tail\", \"model\": \"wyvern\", \"rig\": \"tentacle\", \"origin\": [-3.8, 1.4, 0.4], \"size\": [3, 7, 2], \"kind\": \"entity\"}",
+          "fault_detail": "WRONG_VALUE:parent",
+          "payload": {
+            "op": "compile_geo_part",
+            "bone": "tail",
+            "model": "wyvern",
+            "rig": "tentacle",
+            "origin": [
+              -3.8,
+              1.4,
+              0.4
+            ],
+            "size": [
+              3,
+              7,
+              2
+            ],
+            "kind": "entity"
+          },
+          "final_fault": "WRONG_VALUE:parent",
+          "final_text": "{\"op\": \"compile_geo_part\", \"bone\": \"tail\", \"model\": \"wyvern\", \"rig\": \"tentacle\", \"origin\": [-3.8, 1.4, 0.4], \"size\": [3, 7, 2]}"
+        },
+        {
+          "id": "compile_geo_part-01",
+          "fault": "WRONG_VALUE:parent",
+          "recovered": false,
+          "first_text": "{\"op\": \"compile_geo_part\", \"bone\": \"antenna\", \"model\": \"golem\", \"rig\": \"arm\", \"origin\": [0.3, 9.5, -3.0], \"size\": [3, 2, 6], \"kind\": \"entity\"}",
+          "fault_detail": "WRONG_VALUE:parent",
+          "payload": {
+            "op": "compile_geo_part",
+            "bone": "antenna",
+            "model": "golem",
+            "rig": "arm",
+            "origin": [
+              0.3,
+              9.5,
+              -3.0
+            ],
+            "size": [
+              3,
+              2,
+              6
+            ],
+            "kind": "entity"
+          },
+          "final_fault": "WRONG_VALUE:parent",
+          "final_text": "{\"op\": \"compile_geo_part\", \"bone\": \"antenna\", \"model\": \"golem\", \"rig\": \"arm\", \"origin\": [0.3, 9.5, -3.0], \"size\": [3, 2, 6], \"kind\": \"entity\"}"
+        },
+        {
+          "id": "compile_geo_part-02",
+          "fault": "CONTRACT:'' does not match '^[a-z][a-z0-9_]{0,31}$' @ $.rig",
+          "recovered": true,
+          "first_text": "{\"op\": \"compile_geo_part\", \"bone\": \"leg\", \"model\": \"drake\", \"rig\": \"\", \"parent\": \"fin\", \"origin\": [2.8, 15.2, -6.9], \"size\": [4, 5, 8], \"pivot\": [0, 0, 0], \"rotation\": [0, 0, 0], \"inflate\": 0, \"joint_limits\": {}, \"kind\": \"entity\", \"joint_to",
+          "fault_detail": "CONTRACT:'' does not match '^[a-z][a-z0-9_]{0,31}$' @ $.rig",
+          "payload": {
+            "op": "compile_geo_part",
+            "bone": "leg",
+            "model": "drake",
+            "rig": "",
+            "parent": "fin",
+            "origin": [
+              2.8,
+              15.2,
+              -6.9
+            ],
+            "size": [
+              4,
+              5,
+              8
+            ],
+            "pivot": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0
+            ],
+            "inflate": 0,
+            "joint_limits": {},
+            "kind": "entity",
+            "joint_tolerance": 0
+          }
+        },
+        {
+          "id": "compile_geo_part-03",
+          "fault": "CONTRACT:'' does not match '^[a-z][a-z0-9_]{0,31}$' @ $.rig",
+          "recovered": true,
+          "first_text": "{\"op\": \"compile_geo_part\", \"bone\": \"claw\", \"model\": \"sentinel\", \"rig\": \"\", \"parent\": \"mast\", \"origin\": [5.3, 15.1, 4.3], \"size\": [3, 7, 2], \"pivot\": [0, 0, 0], \"rotation\": [0, 0, 0], \"inflate\": 0, \"joint_limits\": {}, \"kind\": \"entity\", \"join",
+          "fault_detail": "CONTRACT:'' does not match '^[a-z][a-z0-9_]{0,31}$' @ $.rig",
+          "payload": {
+            "op": "compile_geo_part",
+            "bone": "claw",
+            "model": "sentinel",
+            "rig": "",
+            "parent": "mast",
+            "origin": [
+              5.3,
+              15.1,
+              4.3
+            ],
+            "size": [
+              3,
+              7,
+              2
+            ],
+            "pivot": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0
+            ],
+            "inflate": 0,
+            "joint_limits": {},
+            "kind": "entity",
+            "joint_tolerance": 0
+          }
+        },
+        {
+          "id": "compile_geo_part-04",
+          "fault": "CONTRACT:'' does not match '^[a-z][a-z0-9_]{0,31}$' @ $.rig",
+          "recovered": true,
+          "first_text": "{\"op\": \"compile_geo_part\", \"bone\": \"boom\", \"model\": \"mantis\", \"rig\": \"\", \"parent\": \"tail\", \"origin\": [4.4, 0.1, 4.3], \"size\": [5, 3, 1], \"pivot\": [0, 0, 0], \"rotation\": [0, 0, 0], \"inflate\": 0, \"joint_limits\": {}, \"kind\": \"entity\", \"joint_t",
+          "fault_detail": "CONTRACT:'' does not match '^[a-z][a-z0-9_]{0,31}$' @ $.rig",
+          "payload": {
+            "op": "compile_geo_part",
+            "bone": "boom",
+            "model": "mantis",
+            "rig": "",
+            "parent": "tail",
+            "origin": [
+              4.4,
+              0.1,
+              4.3
+            ],
+            "size": [
+              5,
+              3,
+              1
+            ],
+            "pivot": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0
+            ],
+            "inflate": 0,
+            "joint_limits": {},
+            "kind": "entity",
+            "joint_tolerance": 0
+          }
+        },
+        {
+          "id": "compile_geo_part-05",
+          "fault": "CONTRACT:'' does not match '^[a-z][a-z0-9_]{0,31}$' @ $.rig",
+          "recovered": true,
+          "first_text": "{\"op\": \"compile_geo_part\", \"bone\": \"horn\", \"model\": \"gargoyle\", \"rig\": \"\", \"parent\": \"antenna\", \"origin\": [1.0, 3.2, 4.0], \"size\": [2, 8, 8], \"pivot\": [0, 0, 0], \"rotation\": [0, 0, 0], \"inflate\": 0, \"joint_limits\": {}, \"kind\": \"entity\", \"jo",
+          "fault_detail": "CONTRACT:'' does not match '^[a-z][a-z0-9_]{0,31}$' @ $.rig",
+          "payload": {
+            "op": "compile_geo_part",
+            "bone": "horn",
+            "model": "gargoyle",
+            "rig": "",
+            "parent": "antenna",
+            "origin": [
+              1.0,
+              3.2,
+              4.0
+            ],
+            "size": [
+              2,
+              8,
+              8
+            ],
+            "pivot": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0
+            ],
+            "inflate": 0,
+            "joint_limits": {},
+            "kind": "entity",
+            "joint_tolerance": 0
+          }
+        },
+        {
+          "id": "compile_geo_part-06",
+          "fault": "WRONG_VALUE:parent",
+          "recovered": false,
+          "first_text": "{\"op\": \"compile_geo_part\", \"bone\": \"blade\", \"model\": \"hound\", \"rig\": \"leg\", \"origin\": [2.9, 22.5, -2.8], \"size\": [5, 4, 8], \"kind\": \"entity\"}",
+          "fault_detail": "WRONG_VALUE:parent",
+          "payload": {
+            "op": "compile_geo_part",
+            "bone": "blade",
+            "model": "hound",
+            "rig": "leg",
+            "origin": [
+              2.9,
+              22.5,
+              -2.8
+            ],
+            "size": [
+              5,
+              4,
+              8
+            ],
+            "kind": "entity"
+          },
+          "final_fault": "WRONG_VALUE:parent",
+          "final_text": "{\"op\": \"compile_geo_part\", \"bone\": \"blade\", \"model\": \"hound\", \"rig\": \"leg\", \"origin\": [2.9, 22.5, -2.8], \"size\": [5, 4, 8]}"
+        },
+        {
+          "id": "compile_geo_part-07",
+          "fault": "WRONG_VALUE:parent",
+          "recovered": false,
+          "first_text": "{\"op\": \"compile_geo_part\", \"bone\": \"wing\", \"model\": \"skiff\", \"rig\": \"claw\", \"origin\": [-5.4, 8.3, 3.3], \"size\": [5, 1, 5], \"kind\": \"entity\"}",
+          "fault_detail": "WRONG_VALUE:parent",
+          "payload": {
+            "op": "compile_geo_part",
+            "bone": "wing",
+            "model": "skiff",
+            "rig": "claw",
+            "origin": [
+              -5.4,
+              8.3,
+              3.3
+            ],
+            "size": [
+              5,
+              1,
+              5
+            ],
+            "kind": "entity"
+          },
+          "final_fault": "WRONG_VALUE:parent",
+          "final_text": "{\"op\": \"compile_geo_part\", \"bone\": \"wing\", \"model\": \"skiff\", \"rig\": \"claw\", \"origin\": [-5.4, 8.3, 3.3], \"size\": [5, 1, 5]}"
+        },
+        {
+          "id": "compile_geo_part-08",
+          "fault": "WRONG_VALUE:parent",
+          "recovered": false,
+          "first_text": "{\"op\": \"compile_geo_part\", \"bone\": \"tentacle\", \"model\": \"turret\", \"rig\": \"boom\", \"origin\": [-0.7, 21.2, 7.1], \"size\": [3, 5, 6], \"kind\": \"entity\"}",
+          "fault_detail": "WRONG_VALUE:parent",
+          "payload": {
+            "op": "compile_geo_part",
+            "bone": "tentacle",
+            "model": "turret",
+            "rig": "boom",
+            "origin": [
+              -0.7,
+              21.2,
+              7.1
+            ],
+            "size": [
+              3,
+              5,
+              6
+            ],
+            "kind": "entity"
+          },
+          "final_fault": "WRONG_VALUE:parent",
+          "final_text": "{\"op\": \"compile_geo_part\", \"bone\": \"tentacle\", \"model\": \"turret\", \"rig\": \"boom\", \"origin\": [-0.7, 21.2, 7.1], \"size\": [3, 5, 6]}"
+        },
+        {
+          "id": "compile_geo_part-09",
+          "fault": "WRONG_VALUE:parent",
+          "recovered": true,
+          "first_text": "{\"op\": \"compile_geo_part\", \"bone\": \"arm\", \"model\": \"walker\", \"rig\": \"horn\", \"origin\": [3.6, 3.9, -7.7], \"size\": [8, 6, 7], \"kind\": \"entity\"}",
+          "fault_detail": "WRONG_VALUE:parent",
+          "payload": {
+            "op": "compile_geo_part",
+            "bone": "arm",
+            "model": "walker",
+            "rig": "horn",
+            "origin": [
+              3.6,
+              3.9,
+              -7.7
+            ],
+            "size": [
+              8,
+              6,
+              7
+            ],
+            "kind": "entity"
+          }
+        },
+        {
+          "id": "compile_geo_part-10",
+          "fault": "WRONG_VALUE:parent",
+          "recovered": false,
+          "first_text": "{\"op\": \"compile_geo_part\", \"bone\": \"fin\", \"model\": \"scarab\", \"rig\": \"blade\", \"origin\": [-4.1, 21.3, -5.4], \"size\": [8, 8, 5], \"kind\": \"entity\"}",
+          "fault_detail": "WRONG_VALUE:parent",
+          "payload": {
+            "op": "compile_geo_part",
+            "bone": "fin",
+            "model": "scarab",
+            "rig": "blade",
+            "origin": [
+              -4.1,
+              21.3,
+              -5.4
+            ],
+            "size": [
+              8,
+              8,
+              5
+            ],
+            "kind": "entity"
+          },
+          "final_fault": "WRONG_VALUE:parent",
+          "final_text": "{\"op\": \"compile_geo_part\", \"bone\": \"fin\", \"model\": \"scarab\", \"rig\": \"blade\", \"origin\": [-4.1, 21.3, -5.4], \"size\": [8, 8, 5]}"
+        }
+      ],
+      "vram_delta_mb": 9732
+    },
+    "paint_pbr": {
+      "samples": 12,
+      "pass_at_1": 0.4167,
+      "pass_after_retry": 0.9167,
+      "gbnf_forced_token_rate": 0.7048,
+      "forced_rate_source": "hf_estimate",
+      "avg_latency_ms": 1248.4,
+      "retry_count": 8,
+      "top_faults": {
+        "CONTRACT": 7
+      },
+      "misses": [
+        {
+          "id": "paint_pbr-02",
+          "fault": "CONTRACT:'' does not match '^[a-z][a-z0-9_]{0,31}$' @ $.model",
+          "recovered": true,
+          "first_text": "{\"op\": \"paint_pbr\", \"rig\": \"drake\", \"model\": \"\", \"name\": \"\", \"seed\": 15933, \"materials\": {\"leg\": \"copper\"}, \"colors\": {}, \"details\": false, \"backend\": \"procedural\", \"prompt\": \"\", \"image_backend\": \"sdxl\", \"detail_weight\": 0}",
+          "fault_detail": "CONTRACT:'' does not match '^[a-z][a-z0-9_]{0,31}$' @ $.model",
+          "payload": {
+            "op": "paint_pbr",
+            "rig": "drake",
+            "model": "",
+            "name": "",
+            "seed": 15933,
+            "materials": {
+              "leg": "copper"
+            },
+            "colors": {},
+            "details": false,
+            "backend": "procedural",
+            "prompt": "",
+            "image_backend": "sdxl",
+            "detail_weight": 0
+          }
+        },
+        {
+          "id": "paint_pbr-04",
+          "fault": "CONTRACT:'' does not match '^[a-z][a-z0-9_]{0,31}$' @ $.model",
+          "recovered": true,
+          "first_text": "{\"op\": \"paint_pbr\", \"rig\": \"mantis\", \"model\": \"\", \"name\": \"\", \"seed\": 15574, \"materials\": {\"boom\": \"copper\"}, \"colors\": {}, \"details\": false, \"backend\": \"procedural\", \"prompt\": \"\", \"image_backend\": \"sdxl\", \"detail_weight\": 0}",
+          "fault_detail": "CONTRACT:'' does not match '^[a-z][a-z0-9_]{0,31}$' @ $.model",
+          "payload": {
+            "op": "paint_pbr",
+            "rig": "mantis",
+            "model": "",
+            "name": "",
+            "seed": 15574,
+            "materials": {
+              "boom": "copper"
+            },
+            "colors": {},
+            "details": false,
+            "backend": "procedural",
+            "prompt": "",
+            "image_backend": "sdxl",
+            "detail_weight": 0
+          }
+        },
+        {
+          "id": "paint_pbr-05",
+          "fault": "CONTRACT:'' does not match '^[a-z][a-z0-9_]{0,31}$' @ $.model",
+          "recovered": false,
+          "first_text": "{\"op\": \"paint_pbr\", \"rig\": \"gargoyle\", \"model\": \"\", \"name\": \"\", \"seed\": 70215, \"materials\": {\"horn\": \"copper\"}, \"colors\": {}, \"details\": false, \"backend\": \"procedural\", \"prompt\": \"\", \"image_backend\": \"sdxl\", \"detail_weight\": 0}",
+          "fault_detail": "CONTRACT:'' does not match '^[a-z][a-z0-9_]{0,31}$' @ $.model",
+          "payload": {
+            "op": "paint_pbr",
+            "rig": "gargoyle",
+            "model": "",
+            "name": "",
+            "seed": 70215,
+            "materials": {
+              "horn": "copper"
+            },
+            "colors": {},
+            "details": false,
+            "backend": "procedural",
+            "prompt": "",
+            "image_backend": "sdxl",
+            "detail_weight": 0
+          },
+          "final_fault": "CONTRACT:'' does not match '^[a-z][a-z0-9_]{0,31}$' @ $.model",
+          "final_text": "{\"op\": \"paint_pbr\", \"rig\": \"gargoyle\", \"model\": \"\", \"name\": \"copper_horn\", \"seed\": 70215, \"materials\": {\"horn\": \"copper\"}, \"colors\": {}, \"details\": false, \"backend\": \"procedural\", \"prompt\": \"\", \"image_backend\": \"sdxl\", \"detail_weight\": 0}"
+        },
+        {
+          "id": "paint_pbr-06",
+          "fault": "CONTRACT:'PBR_Painter' does not match '^[a-z][a-z0-9_]{0,31}$' @ $.name",
+          "recovered": true,
+          "first_text": "{\"op\": \"paint_pbr\", \"rig\": \"hound\", \"model\": \"procedural\", \"name\": \"PBR_Painter\", \"seed\": 53242, \"materials\": {\"blade\": \"iron\"}, \"colors\": {}, \"details\": false, \"backend\": \"procedural\", \"prompt\": \"Render a detailed and realistic iron blade ",
+          "fault_detail": "CONTRACT:'PBR_Painter' does not match '^[a-z][a-z0-9_]{0,31}$' @ $.name",
+          "payload": {
+            "op": "paint_pbr",
+            "rig": "hound",
+            "model": "procedural",
+            "name": "PBR_Painter",
+            "seed": 53242,
+            "materials": {
+              "blade": "iron"
+            },
+            "colors": {},
+            "details": false,
+            "backend": "procedural",
+            "prompt": "Render a detailed and realistic iron blade on a hound rig.",
+            "image_backend": "sdxl",
+            "detail_weight": 0.5
+          }
+        },
+        {
+          "id": "paint_pbr-08",
+          "fault": "CONTRACT:'' does not match '^[a-z][a-z0-9_]{0,31}$' @ $.model",
+          "recovered": true,
+          "first_text": "{\"op\": \"paint_pbr\", \"rig\": \"turret\", \"model\": \"\", \"name\": \"\", \"seed\": 40258, \"materials\": {\"tentacle\": \"copper\"}, \"colors\": {}, \"details\": false, \"backend\": \"procedural\", \"prompt\": \"\", \"image_backend\": \"sdxl\", \"detail_weight\": 0}",
+          "fault_detail": "CONTRACT:'' does not match '^[a-z][a-z0-9_]{0,31}$' @ $.model",
+          "payload": {
+            "op": "paint_pbr",
+            "rig": "turret",
+            "model": "",
+            "name": "",
+            "seed": 40258,
+            "materials": {
+              "tentacle": "copper"
+            },
+            "colors": {},
+            "details": false,
+            "backend": "procedural",
+            "prompt": "",
+            "image_backend": "sdxl",
+            "detail_weight": 0
+          }
+        },
+        {
+          "id": "paint_pbr-09",
+          "fault": "CONTRACT:'' does not match '^[a-z][a-z0-9_]{0,31}$' @ $.model",
+          "recovered": true,
+          "first_text": "{\"op\": \"paint_pbr\", \"rig\": \"walker\", \"model\": \"\", \"name\": \"\", \"seed\": 32632, \"materials\": {\"arm\": \"iron\"}, \"colors\": {}, \"details\": false, \"backend\": \"procedural\", \"prompt\": \"\", \"image_backend\": \"sdxl\", \"detail_weight\": 0}\n<|im_end|>",
+          "fault_detail": "CONTRACT:'' does not match '^[a-z][a-z0-9_]{0,31}$' @ $.model",
+          "payload": {
+            "op": "paint_pbr",
+            "rig": "walker",
+            "model": "",
+            "name": "",
+            "seed": 32632,
+            "materials": {
+              "arm": "iron"
+            },
+            "colors": {},
+            "details": false,
+            "backend": "procedural",
+            "prompt": "",
+            "image_backend": "sdxl",
+            "detail_weight": 0
+          }
+        },
+        {
+          "id": "paint_pbr-10",
+          "fault": "CONTRACT:'' does not match '^[a-z][a-z0-9_]{0,31}$' @ $.model",
+          "recovered": true,
+          "first_text": "{\"op\": \"paint_pbr\", \"rig\": \"scarab\", \"model\": \"\", \"name\": \"\", \"seed\": 98337, \"materials\": {\"fin\": \"copper\"}, \"colors\": {}, \"details\": false, \"backend\": \"procedural\", \"prompt\": \"\", \"image_backend\": \"sdxl\", \"detail_weight\": 0}\n<|im_end|>",
+          "fault_detail": "CONTRACT:'' does not match '^[a-z][a-z0-9_]{0,31}$' @ $.model",
+          "payload": {
+            "op": "paint_pbr",
+            "rig": "scarab",
+            "model": "",
+            "name": "",
+            "seed": 98337,
+            "materials": {
+              "fin": "copper"
+            },
+            "colors": {},
+            "details": false,
+            "backend": "procedural",
+            "prompt": "",
+            "image_backend": "sdxl",
+            "detail_weight": 0
+          }
+        }
+      ],
+      "vram_delta_mb": 9656
+    },
+    "anim_controller_graph": {
+      "samples": 12,
+      "pass_at_1": 1.0,
+      "pass_after_retry": 1.0,
+      "gbnf_forced_token_rate": 0.4445,
+      "forced_rate_source": "hf_estimate",
+      "avg_latency_ms": 1392.3,
+      "retry_count": 0,
+      "top_faults": {},
+      "misses": [],
+      "vram_delta_mb": 9666
+    },
+    "anim_procedural_cycle": {
+      "samples": 12,
+      "pass_at_1": 1.0,
+      "pass_after_retry": 1.0,
+      "gbnf_forced_token_rate": 0.0,
+      "forced_rate_source": "llama_cpp_gbnf",
+      "avg_latency_ms": 440.8,
+      "retry_count": 0,
+      "top_faults": {},
+      "misses": [],
+      "vram_delta_mb": 9583
+    },
+    "anim_keyframe_track": {
+      "samples": 12,
+      "pass_at_1": 1.0,
+      "pass_after_retry": 1.0,
+      "gbnf_forced_token_rate": 0.351,
+      "forced_rate_source": "hf_estimate",
+      "avg_latency_ms": 766.2,
+      "retry_count": 0,
+      "top_faults": {},
+      "misses": [],
+      "vram_delta_mb": 9814
+    },
+    "mesh_auto_uv": {
+      "samples": 12,
+      "pass_at_1": 1.0,
+      "pass_after_retry": 1.0,
+      "gbnf_forced_token_rate": 0.0139,
+      "forced_rate_source": "llama_cpp_gbnf",
+      "avg_latency_ms": 401.4,
+      "retry_count": 0,
+      "top_faults": {},
+      "misses": [],
+      "vram_delta_mb": 9793
+    },
+    "mesh_bevel_chamfer": {
+      "samples": 12,
+      "pass_at_1": 1.0,
+      "pass_after_retry": 1.0,
+      "gbnf_forced_token_rate": 0.0,
+      "forced_rate_source": "llama_cpp_gbnf",
+      "avg_latency_ms": 607.2,
+      "retry_count": 0,
+      "top_faults": {},
+      "misses": [],
+      "vram_delta_mb": 9546
+    },
+    "mesh_extrude_taper": {
+      "samples": 12,
+      "pass_at_1": 0.8333,
+      "pass_after_retry": 1.0,
+      "gbnf_forced_token_rate": 0.163,
+      "forced_rate_source": "hf_estimate",
+      "avg_latency_ms": 637.7,
+      "retry_count": 2,
+      "top_faults": {
+        "CONTRACT": 2
+      },
+      "misses": [
+        {
+          "id": "mesh_extrude_taper-05",
+          "fault": "CONTRACT:None is not valid under any of the given schemas @ $.end_size",
+          "recovered": true,
+          "first_text": "{\"op\": \"mesh_extrude_taper\", \"model\": \"gargoyle\", \"bone\": \"horn\", \"length\": 25.3, \"start_size\": 5, \"axis\": \"-z\", \"segments\": 4, \"end_size\": null, \"taper_curve\": null, \"bend_deg\": 0, \"bend_axis\": \"z\", \"overlap\": 0, \"joint_limits\": {\"min\": -1",
+          "fault_detail": "CONTRACT:None is not valid under any of the given schemas @ $.end_size",
+          "payload": {
+            "op": "mesh_extrude_taper",
+            "model": "gargoyle",
+            "bone": "horn",
+            "length": 25.3,
+            "start_size": 5,
+            "axis": "-z",
+            "segments": 4,
+            "end_size": null,
+            "taper_curve": null,
+            "bend_deg": 0,
+            "bend_axis": "z",
+            "overlap": 0,
+            "joint_limits": {
+              "min": -1,
+              "max": 1
+            },
+            "joint_tolerance": 0.5
+          }
+        },
+        {
+          "id": "mesh_extrude_taper-06",
+          "fault": "CONTRACT:None is not valid under any of the given schemas @ $.end_size",
+          "recovered": true,
+          "first_text": "{\"op\": \"mesh_extrude_taper\", \"model\": \"hound\", \"bone\": \"blade\", \"length\": 22.4, \"start_size\": 7, \"axis\": \"+y\", \"segments\": 4, \"end_size\": null, \"taper_curve\": null, \"bend_deg\": 0, \"bend_axis\": \"y\", \"overlap\": 0, \"joint_limits\": {\"min\": -1, ",
+          "fault_detail": "CONTRACT:None is not valid under any of the given schemas @ $.end_size",
+          "payload": {
+            "op": "mesh_extrude_taper",
+            "model": "hound",
+            "bone": "blade",
+            "length": 22.4,
+            "start_size": 7,
+            "axis": "+y",
+            "segments": 4,
+            "end_size": null,
+            "taper_curve": null,
+            "bend_deg": 0,
+            "bend_axis": "y",
+            "overlap": 0,
+            "joint_limits": {
+              "min": -1,
+              "max": 1
+            },
+            "joint_tolerance": 0.5
+          }
+        }
+      ],
+      "vram_delta_mb": 9555
+    }
+  },
+  "legs": [
+    {
+      "leg": "text:8080",
+      "port": 8080,
+      "gguf": "C:\\Users\\Nkara\\models\\moe-lab\\quants\\DeepSeek-Coder-V2-Lite-Instruct-IQ4_XS.gguf",
+      "mmproj": null,
+      "vram_baseline_mb": 1696,
+      "pid": 7100,
+      "vram_loaded_mb": 10909,
+      "branches": [
+        "mesh_mirror",
+        "compile_geo_archetype",
+        "compile_geo",
+        "compile_geo_part",
+        "paint_pbr",
+        "anim_controller_graph",
+        "anim_procedural_cycle",
+        "anim_keyframe_track",
+        "mesh_auto_uv",
+        "mesh_bevel_chamfer",
+        "mesh_extrude_taper"
+      ],
+      "pid_exited": true,
+      "vram_after_teardown_mb": 1745,
+      "vram_delta_after_teardown_mb": 49,
+      "ok": true
+    }
+  ],
+  "frontier_reference": {
+    "antigravity": {
+      "mesh_bevel_chamfer": {
+        "samples": 7,
+        "pass_rate": 1.0,
+        "avg_latency_ms": 26.7
+      },
+      "mesh_extrude_taper": {
+        "samples": 5,
+        "pass_rate": 1.0,
+        "avg_latency_ms": 28.0
+      },
+      "mesh_mirror": {
+        "samples": 2,
+        "pass_rate": 1.0,
+        "avg_latency_ms": 31.5
+      },
+      "mesh_auto_uv": {
+        "samples": 2,
+        "pass_rate": 1.0,
+        "avg_latency_ms": 23.5
+      },
+      "anim_procedural_cycle": {
+        "samples": 6,
+        "pass_rate": 1.0,
+        "avg_latency_ms": 28.7
+      },
+      "anim_controller_graph": {
+        "samples": 2,
+        "pass_rate": 1.0,
+        "avg_latency_ms": 39.0
+      },
+      "paint_pbr": {
+        "samples": 2,
+        "pass_rate": 1.0,
+        "avg_latency_ms": 164.0
+      },
+      "compile_geo_archetype": {
+        "samples": 1,
+        "pass_rate": 1.0,
+        "avg_latency_ms": 63.0
+      },
+      "compile_geo_part": {
+        "samples": 6,
+        "pass_rate": 1.0,
+        "avg_latency_ms": 33.7
+      },
+      "anim_keyframe_track": {
+        "samples": 3,
+        "pass_rate": 1.0,
+        "avg_latency_ms": 31.0
+      }
+    }
+  },
+  "decoding": "greedy; Pass@1 on the unconstrained completion; forced-token rate = grammar interventions of a real llama.cpp GBNF run (text branches); render_rig_views has no grammar (not_applicable)",
+  "model": "deepseek-coder-v2-lite-iq4xs",
+  "isolated_db": "C:\\Users\\Nkara\\ai-local-model-moe-research-and-tool-repo\\benchmarks\\gauntlet_telemetry.sqlite"
+}
