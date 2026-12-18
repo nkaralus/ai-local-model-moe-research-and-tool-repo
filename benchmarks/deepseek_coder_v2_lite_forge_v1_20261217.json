@@ -1,0 +1,905 @@
+{
+  "ok": true,
+  "session": "gauntlet-20261218T053024",
+  "backend": "llama.cpp",
+  "stage": "2A",
+  "text_model": "DeepSeek-Coder-V2-Lite-Instruct-forge-v1-mixed-IQ3_M.gguf",
+  "vision_model": null,
+  "tasks": 132,
+  "per_branch": {
+    "mesh_mirror": {
+      "samples": 12,
+      "pass_at_1": 1.0,
+      "pass_after_retry": 1.0,
+      "gbnf_forced_token_rate": 0.035,
+      "forced_rate_source": "llama_cpp_gbnf",
+      "avg_latency_ms": 1372.8,
+      "retry_count": 0,
+      "top_faults": {},
+      "misses": [],
+      "vram_delta_mb": 7761
+    },
+    "compile_geo_archetype": {
+      "samples": 12,
+      "pass_at_1": 1.0,
+      "pass_after_retry": 1.0,
+      "gbnf_forced_token_rate": 0.0055,
+      "forced_rate_source": "llama_cpp_gbnf",
+      "avg_latency_ms": 836.1,
+      "retry_count": 0,
+      "top_faults": {},
+      "misses": [],
+      "vram_delta_mb": 7766
+    },
+    "compile_geo": {
+      "samples": 12,
+      "pass_at_1": 1.0,
+      "pass_after_retry": 1.0,
+      "gbnf_forced_token_rate": 0.0205,
+      "forced_rate_source": "llama_cpp_gbnf",
+      "avg_latency_ms": 917.6,
+      "retry_count": 0,
+      "top_faults": {},
+      "misses": [],
+      "vram_delta_mb": 7882
+    },
+    "compile_geo_part": {
+      "samples": 12,
+      "pass_at_1": 0.8333,
+      "pass_after_retry": 0.8333,
+      "gbnf_forced_token_rate": 0.0259,
+      "forced_rate_source": "llama_cpp_gbnf",
+      "avg_latency_ms": 2957.7,
+      "retry_count": 4,
+      "top_faults": {
+        "CONTRACT": 2
+      },
+      "misses": [
+        {
+          "id": "compile_geo_part-03",
+          "fault": "CONTRACT:-180 is not of type 'array' @ $.joint_limits.min",
+          "recovered": false,
+          "first_text": "{\"op\": \"compile_geo_part\", \"model\": \"sentinel\", \"bone\": \"claw\", \"parent\": \"mast\", \"origin\": [5.3, 15.1, 4.3], \"size\": [3, 7, 2], \"pivot\": [0.5, 0.5, 0.5], \"rotation\": [0, 0, 0], \"inflate\": 0, \"joint_limits\": {\"min\": -180, \"max\": 180}, \"kind",
+          "fault_detail": "CONTRACT:-180 is not of type 'array' @ $.joint_limits.min",
+          "payload": {
+            "op": "compile_geo_part",
+            "model": "sentinel",
+            "bone": "claw",
+            "parent": "mast",
+            "origin": [
+              5.3,
+              15.1,
+              4.3
+            ],
+            "size": [
+              3,
+              7,
+              2
+            ],
+            "pivot": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "rotation": [
+              0,
+              0,
+              0
+            ],
+            "inflate": 0,
+            "joint_limits": {
+              "min": -180,
+              "max": 180
+            },
+            "kind": "entity",
+            "joint_tolerance": 0.5
+          },
+          "final_fault": "CONTRACT:-180 is not of type 'array' @ $.joint_limits.min",
+          "final_text": "{\"op\": \"compile_geo_part\", \"bone\": \"claw\", \"model\": \"sentinel\", \"rig\": \"sentinel\", \"parent\": \"mast\", \"origin\": [5.3, 15.1, 4.3], \"size\": [3, 7, 2], \"pivot\": [0, 0, 0], \"rotation\": [0, 0, 0], \"inflate\": 0, \"joint_limits\": {\"min\": -180, \"max\": 180}, \"kind\": \"block\", \"joint_tolerance\": 0.1}\n<|im_end|>"
+        },
+        {
+          "id": "compile_geo_part-05",
+          "fault": "CONTRACT:0 is not of type 'array' @ $.joint_limits.min",
+          "recovered": false,
+          "first_text": "{\"op\": \"compile_geo_part\", \"model\": \"gargoyle\", \"bone\": \"horn\", \"parent\": \"antenna\", \"origin\": [1.0, 3.2, 4.0], \"size\": [2, 8, 8], \"pivot\": [0.5, 4.0, 4.0], \"rotation\": [0, 0, 0], \"inflate\": 0, \"joint_limits\": {\"min\": 0, \"max\": 0}, \"kind\": ",
+          "fault_detail": "CONTRACT:0 is not of type 'array' @ $.joint_limits.min",
+          "payload": {
+            "op": "compile_geo_part",
+            "model": "gargoyle",
+            "bone": "horn",
+            "parent": "antenna",
+            "origin": [
+              1.0,
+              3.2,
+              4.0
+            ],
+            "size": [
+              2,
+              8,
+              8
+            ],
+            "pivot": [
+              0.5,
+              4.0,
+              4.0
+            ],
+            "rotation": [
+              0,
+              0,
+              0
+            ],
+            "inflate": 0,
+            "joint_limits": {
+              "min": 0,
+              "max": 0
+            },
+            "kind": "entity",
+            "joint_tolerance": 0
+          },
+          "final_fault": "CONTRACT:-180 is not of type 'array' @ $.joint_limits.min",
+          "final_text": "{\"op\": \"compile_geo_part\", \"bone\": \"horn\", \"model\": \"gargoyle\", \"rig\": \"gargoyle\", \"parent\": \"antenna\", \"origin\": [1.0, 3.2, 4.0], \"size\": [2, 8, 8], \"pivot\": [0.5, 4.0, 4.0], \"rotation\": [0, 0, 0], \"inflate\": 0, \"joint_limits\": {\"min\": -180, \"max\": 180}, \"kind\": \"entity\", \"joint_tolerance\": 0.1}\n<|im_end|>"
+        }
+      ],
+      "vram_delta_mb": 7900
+    },
+    "paint_pbr": {
+      "samples": 12,
+      "pass_at_1": 1.0,
+      "pass_after_retry": 1.0,
+      "gbnf_forced_token_rate": 0.7237,
+      "forced_rate_source": "hf_estimate",
+      "avg_latency_ms": 1558.9,
+      "retry_count": 0,
+      "top_faults": {},
+      "misses": [],
+      "vram_delta_mb": 7894
+    },
+    "anim_controller_graph": {
+      "samples": 12,
+      "pass_at_1": 1.0,
+      "pass_after_retry": 1.0,
+      "gbnf_forced_token_rate": 0.4633,
+      "forced_rate_source": "hf_estimate",
+      "avg_latency_ms": 2951.2,
+      "retry_count": 0,
+      "top_faults": {},
+      "misses": [],
+      "vram_delta_mb": 7961
+    },
+    "anim_procedural_cycle": {
+      "samples": 12,
+      "pass_at_1": 0.4167,
+      "pass_after_retry": 0.4167,
+      "gbnf_forced_token_rate": 0.0264,
+      "forced_rate_source": "llama_cpp_gbnf",
+      "avg_latency_ms": 5127.8,
+      "retry_count": 14,
+      "top_faults": {
+        "CONTRACT": 7
+      },
+      "misses": [
+        {
+          "id": "anim_procedural_cycle-01",
+          "fault": "CONTRACT:'' should be non-empty @ $.animation",
+          "recovered": false,
+          "first_text": "{\"op\": \"anim_procedural_cycle\", \"entity\": \"golem\", \"intent\": \"hover_bob\", \"animation\": \"\", \"bone\": \"antenna\", \"axis\": \"x\", \"direction\": 1, \"duration\": 3.1, \"animation_length\": 0.0, \"rotations\": 0, \"amplitude\": 0, \"amplitude_deg\": 0, \"sway_d",
+          "fault_detail": "CONTRACT:'' should be non-empty @ $.animation",
+          "payload": {
+            "op": "anim_procedural_cycle",
+            "entity": "golem",
+            "intent": "hover_bob",
+            "animation": "",
+            "bone": "antenna",
+            "axis": "x",
+            "direction": 1,
+            "duration": 3.1,
+            "animation_length": 0.0,
+            "rotations": 0,
+            "amplitude": 0,
+            "amplitude_deg": 0,
+            "sway_deg": 0,
+            "ground_safe": false,
+            "phase_offset": 0.0,
+            "phase_lag": 0.0,
+            "lag_sec": 0.0,
+            "anticipation_ratio": 0.0,
+            "overshoot_ratio": 1.0,
+            "return_to_rest": false,
+            "channel": "rotation",
+            "loop": false,
+            "override_previous_animation": false
+          },
+          "final_fault": "CONTRACT:'' should be non-empty @ $.animation",
+          "final_text": "{\"op\": \"anim_procedural_cycle\", \"entity\": \"golem\", \"intent\": \"hover_bob\", \"animation\": \"\", \"bone\": \"antenna\", \"axis\": \"x\", \"duration\": 3.1, \"rp_dir\": \"RP\", \"loop\": false}"
+        },
+        {
+          "id": "anim_procedural_cycle-03",
+          "fault": "CONTRACT:'' should be non-empty @ $.animation",
+          "recovered": false,
+          "first_text": "{\"op\": \"anim_procedural_cycle\", \"entity\": \"sentinel\", \"intent\": \"continuous_spin\", \"animation\": \"\", \"bone\": \"claw\", \"axis\": \"x\", \"direction\": 1, \"duration\": 2.9, \"animation_length\": 0.0, \"rotations\": 0, \"amplitude\": 0, \"amplitude_deg\": 0, \"",
+          "fault_detail": "CONTRACT:'' should be non-empty @ $.animation",
+          "payload": {
+            "op": "anim_procedural_cycle",
+            "entity": "sentinel",
+            "intent": "continuous_spin",
+            "animation": "",
+            "bone": "claw",
+            "axis": "x",
+            "direction": 1,
+            "duration": 2.9,
+            "animation_length": 0.0,
+            "rotations": 0,
+            "amplitude": 0,
+            "amplitude_deg": 0,
+            "sway_deg": 0,
+            "ground_safe": false,
+            "phase_offset": 0.0,
+            "phase_lag": 0.0,
+            "lag_sec": 0.0,
+            "anticipation_ratio": 0.0,
+            "overshoot_ratio": 1.0,
+            "return_to_rest": false,
+            "channel": "rotation",
+            "loop": false,
+            "override_previous_animation": false
+          },
+          "final_fault": "CONTRACT:'' should be non-empty @ $.animation",
+          "final_text": "{\"op\": \"anim_procedural_cycle\", \"entity\": \"sentinel\", \"intent\": \"continuous_spin\", \"animation\": \"\", \"bone\": \"claw\", \"bones\": [], \"geo_path\": \"\", \"rp_dir\": \"RP\", \"axis\": \"x\", \"direction\": 1, \"duration\": 2.9, \"animation_length\": 0.0, \"rotations\": 0, \"amplitude\": 0, \"amplitude_deg\": 0, \"sway_deg\": 0, \"ground_safe\": false, \"phase_offset\": 0.0, \"phase_lag\": 0.0, \"lag_sec\": 0.0, \"anticipation_ratio\": 0.0, \"overshoot_ratio\": 1.0, \"return_to_rest\": false, \"channel\": \"rotation\", \"loop\": false, \"override_previous_animation\": false}"
+        },
+        {
+          "id": "anim_procedural_cycle-05",
+          "fault": "CONTRACT:'' should be non-empty @ $.animation",
+          "recovered": false,
+          "first_text": "{\"op\": \"anim_procedural_cycle\", \"entity\": \"gargoyle\", \"intent\": \"continuous_spin\", \"animation\": \"\", \"bone\": \"horn\", \"axis\": \"x\", \"direction\": 1, \"duration\": 2.5, \"animation_length\": 0.0, \"rotations\": 0, \"amplitude\": 0, \"amplitude_deg\": 0, \"",
+          "fault_detail": "CONTRACT:'' should be non-empty @ $.animation",
+          "payload": {
+            "op": "anim_procedural_cycle",
+            "entity": "gargoyle",
+            "intent": "continuous_spin",
+            "animation": "",
+            "bone": "horn",
+            "axis": "x",
+            "direction": 1,
+            "duration": 2.5,
+            "animation_length": 0.0,
+            "rotations": 0,
+            "amplitude": 0,
+            "amplitude_deg": 0,
+            "sway_deg": 0,
+            "ground_safe": false,
+            "phase_offset": 0.0,
+            "phase_lag": 0.0,
+            "lag_sec": 0.0,
+            "anticipation_ratio": 0.0,
+            "overshoot_ratio": 1.0,
+            "return_to_rest": false,
+            "channel": "rotation",
+            "loop": false,
+            "override_previous_animation": false
+          },
+          "final_fault": "CONTRACT:'' should be non-empty @ $.animation",
+          "final_text": "{\"op\": \"anim_procedural_cycle\", \"entity\": \"gargoyle\", \"intent\": \"continuous_spin\", \"animation\": \"\", \"bone\": \"horn\", \"axis\": \"x\", \"duration\": 2.5, \"loop\": false}"
+        },
+        {
+          "id": "anim_procedural_cycle-07",
+          "fault": "CONTRACT:'' should be non-empty @ $.animation",
+          "recovered": false,
+          "first_text": "{\"op\": \"anim_procedural_cycle\", \"entity\": \"skiff\", \"intent\": \"hover_bob\", \"animation\": \"\", \"bone\": \"wing\", \"axis\": \"x\", \"direction\": 1, \"duration\": 3.6, \"animation_length\": 0.0, \"rotations\": 0, \"amplitude\": 0, \"amplitude_deg\": 0, \"sway_deg\"",
+          "fault_detail": "CONTRACT:'' should be non-empty @ $.animation",
+          "payload": {
+            "op": "anim_procedural_cycle",
+            "entity": "skiff",
+            "intent": "hover_bob",
+            "animation": "",
+            "bone": "wing",
+            "axis": "x",
+            "direction": 1,
+            "duration": 3.6,
+            "animation_length": 0.0,
+            "rotations": 0,
+            "amplitude": 0,
+            "amplitude_deg": 0,
+            "sway_deg": 0,
+            "ground_safe": false,
+            "phase_offset": 0.0,
+            "phase_lag": 0.0,
+            "lag_sec": 0.0,
+            "anticipation_ratio": 0.0,
+            "overshoot_ratio": 1.0,
+            "return_to_rest": true,
+            "channel": "rotation",
+            "loop": false,
+            "override_previous_animation": false
+          },
+          "final_fault": "CONTRACT:'' should be non-empty @ $.animation",
+          "final_text": "{\"op\": \"anim_procedural_cycle\", \"entity\": \"skiff\", \"intent\": \"hover_bob\", \"animation\": \"\", \"bone\": \"wing\", \"axis\": \"x\", \"direction\": 1, \"duration\": 3.6, \"animation_length\": 0.0, \"rotations\": 0, \"amplitude\": 0.0, \"amplitude_deg\": 0, \"sway_deg\": 0, \"ground_safe\": false, \"phase_offset\": 0.0, \"phase_lag\": 0.0, \"lag_sec\": 0.0, \"anticipation_ratio\": 0.0, \"overshoot_ratio\": 1.0, \"return_to_rest\": false, \"channel\": \"rotation\", \"loop\": false, \"override_previous_animation\": false}"
+        },
+        {
+          "id": "anim_procedural_cycle-09",
+          "fault": "CONTRACT:'' should be non-empty @ $.animation",
+          "recovered": false,
+          "first_text": "{\"op\": \"anim_procedural_cycle\", \"entity\": \"walker\", \"intent\": \"oscillate\", \"animation\": \"\", \"bone\": \"arm\", \"axis\": \"y\", \"direction\": 1, \"duration\": 0.6, \"animation_length\": 0.6, \"rotations\": 0, \"amplitude\": 15, \"amplitude_deg\": 0, \"sway_deg",
+          "fault_detail": "CONTRACT:'' should be non-empty @ $.animation",
+          "payload": {
+            "op": "anim_procedural_cycle",
+            "entity": "walker",
+            "intent": "oscillate",
+            "animation": "",
+            "bone": "arm",
+            "axis": "y",
+            "direction": 1,
+            "duration": 0.6,
+            "animation_length": 0.6,
+            "rotations": 0,
+            "amplitude": 15,
+            "amplitude_deg": 0,
+            "sway_deg": 0,
+            "ground_safe": false,
+            "phase_offset": 0,
+            "phase_lag": 0,
+            "lag_sec": 0,
+            "anticipation_ratio": 0,
+            "overshoot_ratio": 1,
+            "return_to_rest": true,
+            "channel": "rotation",
+            "loop": false,
+            "override_previous_animation": false
+          },
+          "final_fault": "CONTRACT:'' should be non-empty @ $.animation",
+          "final_text": "{\"op\": \"anim_procedural_cycle\", \"entity\": \"walker\", \"intent\": \"oscillate\", \"animation\": \"\", \"bone\": \"arm\", \"axis\": \"y\", \"direction\": 1, \"duration\": 0.6, \"animation_length\": 0.6, \"rotations\": 0, \"amplitude\": 15, \"amplitude_deg\": 0, \"sway_deg\": 0, \"ground_safe\": false, \"phase_offset\": 0, \"phase_lag\": 0, \"lag_sec\": 0, \"anticipation_ratio\": 0, \"overshoot_ratio\": 1, \"return_to_rest\": true, \"channel\": \"rotation\", \"loop\": false, \"override_previous_animation\": false}"
+        },
+        {
+          "id": "anim_procedural_cycle-10",
+          "fault": "CONTRACT:'' should be non-empty @ $.animation",
+          "recovered": false,
+          "first_text": "{\"op\": \"anim_procedural_cycle\", \"entity\": \"scarab\", \"intent\": \"continuous_spin\", \"animation\": \"\", \"bone\": \"fin\", \"axis\": \"z\", \"direction\": 1, \"duration\": 1.8, \"animation_length\": 0.0, \"rotations\": 0, \"amplitude\": 0, \"amplitude_deg\": 0, \"swa",
+          "fault_detail": "CONTRACT:'' should be non-empty @ $.animation",
+          "payload": {
+            "op": "anim_procedural_cycle",
+            "entity": "scarab",
+            "intent": "continuous_spin",
+            "animation": "",
+            "bone": "fin",
+            "axis": "z",
+            "direction": 1,
+            "duration": 1.8,
+            "animation_length": 0.0,
+            "rotations": 0,
+            "amplitude": 0,
+            "amplitude_deg": 0,
+            "sway_deg": 0,
+            "ground_safe": false,
+            "phase_offset": 0.0,
+            "phase_lag": 0.0,
+            "lag_sec": 0.0,
+            "anticipation_ratio": 0.0,
+            "overshoot_ratio": 1.0,
+            "return_to_rest": false,
+            "channel": "rotation",
+            "loop": false,
+            "override_previous_animation": false
+          },
+          "final_fault": "CONTRACT:'' should be non-empty @ $.animation",
+          "final_text": "{\"op\": \"anim_procedural_cycle\", \"entity\": \"scarab\", \"intent\": \"continuous_spin\", \"animation\": \"\", \"bone\": \"fin\", \"axis\": \"z\", \"direction\": 1, \"duration\": 1.8, \"animation_length\": 0.0, \"rotations\": 0, \"amplitude\": 0, \"amplitude_deg\": 0, \"sway_deg\": 0, \"ground_safe\": false, \"phase_offset\": 0.0, \"phase_lag\": 0.0, \"lag_sec\": 0.0, \"anticipation_ratio\": 0.0, \"overshoot_ratio\": 1.0, \"return_to_rest\": false, \"channel\": \"rotation\", \"loop\": false, \"override_previous_animation\": false}"
+        },
+        {
+          "id": "anim_procedural_cycle-11",
+          "fault": "CONTRACT:'' should be non-empty @ $.animation",
+          "recovered": false,
+          "first_text": "{\"op\": \"anim_procedural_cycle\", \"entity\": \"kraken\", \"intent\": \"oscillate\", \"animation\": \"\", \"bone\": \"mast\", \"axis\": \"y\", \"direction\": 1, \"duration\": 2.6, \"animation_length\": 0.0, \"rotations\": 0, \"amplitude\": 10, \"amplitude_deg\": 0, \"sway_de",
+          "fault_detail": "CONTRACT:'' should be non-empty @ $.animation",
+          "payload": {
+            "op": "anim_procedural_cycle",
+            "entity": "kraken",
+            "intent": "oscillate",
+            "animation": "",
+            "bone": "mast",
+            "axis": "y",
+            "direction": 1,
+            "duration": 2.6,
+            "animation_length": 0.0,
+            "rotations": 0,
+            "amplitude": 10,
+            "amplitude_deg": 0,
+            "sway_deg": 0,
+            "ground_safe": false,
+            "phase_offset": 0.0,
+            "phase_lag": 0.0,
+            "lag_sec": 0.0,
+            "anticipation_ratio": 0.0,
+            "overshoot_ratio": 1.0,
+            "return_to_rest": true,
+            "channel": "rotation",
+            "loop": false,
+            "override_previous_animation": false
+          },
+          "final_fault": "CONTRACT:'' should be non-empty @ $.animation",
+          "final_text": "{\"op\": \"anim_procedural_cycle\", \"entity\": \"kraken\", \"intent\": \"oscillate\", \"animation\": \"\", \"bone\": \"mast\", \"axis\": \"y\", \"direction\": 1, \"duration\": 2.6, \"animation_length\": 0.0, \"rotations\": 0, \"amplitude\": 0, \"amplitude_deg\": 0, \"sway_deg\": 0, \"ground_safe\": false, \"phase_offset\": 0.0, \"phase_lag\": 0.0, \"lag_sec\": 0.0, \"anticipation_ratio\": 0.0, \"overshoot_ratio\": 1.0, \"return_to_rest\": false, \"channel\": \"rotation\", \"loop\": false, \"override_previous_animation\": false}"
+        }
+      ],
+      "vram_delta_mb": 7977
+    },
+    "anim_keyframe_track": {
+      "samples": 12,
+      "pass_at_1": 0.6667,
+      "pass_after_retry": 0.8333,
+      "gbnf_forced_token_rate": 0.5182,
+      "forced_rate_source": "hf_estimate",
+      "avg_latency_ms": 3131.2,
+      "retry_count": 6,
+      "top_faults": {
+        "WRONG_VALUE": 4
+      },
+      "misses": [
+        {
+          "id": "anim_keyframe_track-03",
+          "fault": "WRONG_VALUE:duration",
+          "recovered": true,
+          "first_text": "{\"op\": \"anim_keyframe_track\", \"entity\": \"sentinel\", \"animation\": \"sentinel_wave\", \"tracks\": {\"claw\": {\"rotation\": {\"0.0\": [0, 0, 0], \"2.1\": [57, 0, 0]}}}}, \"geo_path\": \"geo/sentinel.geo.json\", \"rp_dir\": \"RP\", \"loop\": false, \"duration\": 2.1,",
+          "fault_detail": "WRONG_VALUE:duration",
+          "payload": {
+            "op": "anim_keyframe_track",
+            "entity": "sentinel",
+            "animation": "sentinel_wave",
+            "tracks": {
+              "claw": {
+                "rotation": {
+                  "0.0": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "2.1": [
+                    57,
+                    0,
+                    0
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "anim_keyframe_track-05",
+          "fault": "WRONG_VALUE:duration",
+          "recovered": false,
+          "first_text": "{\"op\": \"anim_keyframe_track\", \"entity\": \"gargoyle\", \"animation\": \"gargoyle_wave\", \"tracks\": {\"horn\": {\"rotation\": {\"0.0\": [0, 0, 0], \"1.4\": [46, 0, 0]}}}}, \"geo_path\": \"geo/gargoyle.geo.json\", \"rp_dir\": \"RP\", \"loop\": false, \"duration\": 1.4,",
+          "fault_detail": "WRONG_VALUE:duration",
+          "payload": {
+            "op": "anim_keyframe_track",
+            "entity": "gargoyle",
+            "animation": "gargoyle_wave",
+            "tracks": {
+              "horn": {
+                "rotation": {
+                  "0.0": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "1.4": [
+                    46,
+                    0,
+                    0
+                  ]
+                }
+              }
+            }
+          },
+          "final_fault": "WRONG_VALUE:duration",
+          "final_text": "{\"op\": \"anim_keyframe_track\", \"entity\": \"gargoyle\", \"animation\": \"gargoyle_wave\", \"tracks\": {\"horn\": {\"rotation\": {\"0.0\": [0, 0, 0], \"1.4\": [46, 0, 0]}}}}, \"geo_path\": \"geo/gargoyle.geo.json\", \"rp_dir\": \"RP\", \"loop\": false, \"duration\": 1.4, \"animation_length\": 1.4, \"interpolation\": \"linear\", \"override_previous_animation\": false}"
+        },
+        {
+          "id": "anim_keyframe_track-09",
+          "fault": "WRONG_VALUE:duration",
+          "recovered": false,
+          "first_text": "{\"op\": \"anim_keyframe_track\", \"entity\": \"walker\", \"animation\": \"walker_wave\", \"tracks\": {\"arm\": {\"rotation\": {\"0.0\": [0, 0, 0], \"3.1\": [50, 0, 0]}}}}, \"geo_path\": \"geo/walker.geo.json\", \"rp_dir\": \"RP\", \"loop\": false, \"duration\": 3.1, \"anima",
+          "fault_detail": "WRONG_VALUE:duration",
+          "payload": {
+            "op": "anim_keyframe_track",
+            "entity": "walker",
+            "animation": "walker_wave",
+            "tracks": {
+              "arm": {
+                "rotation": {
+                  "0.0": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "3.1": [
+                    50,
+                    0,
+                    0
+                  ]
+                }
+              }
+            }
+          },
+          "final_fault": "WRONG_VALUE:duration",
+          "final_text": "{\"op\": \"anim_keyframe_track\", \"entity\": \"walker\", \"animation\": \"walker_wave\", \"tracks\": {\"arm\": {\"rotation\": {\"0.0\": [0, 0, 0], \"3.1\": [50, 0, 0]}}}}, \"geo_path\": \"geo/walker.geo.json\", \"rp_dir\": \"RP\", \"loop\": false, \"duration\": 3.1, \"animation_length\": 3.1, \"interpolation\": \"linear\", \"override_previous_animation\": false}"
+        },
+        {
+          "id": "anim_keyframe_track-10",
+          "fault": "WRONG_VALUE:duration",
+          "recovered": true,
+          "first_text": "{\"op\": \"anim_keyframe_track\", \"entity\": \"scarab\", \"animation\": \"scarab_wave\", \"tracks\": {\"fin\": {\"rotation\": {\"0.0\": [0, 0, 0], \"2.5\": [55, 0, 0]}}}}, \"geo_path\": \"geo/scarab.geo.json\", \"rp_dir\": \"RP\", \"loop\": false, \"duration\": 2.5, \"anima",
+          "fault_detail": "WRONG_VALUE:duration",
+          "payload": {
+            "op": "anim_keyframe_track",
+            "entity": "scarab",
+            "animation": "scarab_wave",
+            "tracks": {
+              "fin": {
+                "rotation": {
+                  "0.0": [
+                    0,
+                    0,
+                    0
+                  ],
+                  "2.5": [
+                    55,
+                    0,
+                    0
+                  ]
+                }
+              }
+            }
+          }
+        }
+      ],
+      "vram_delta_mb": 7992
+    },
+    "mesh_auto_uv": {
+      "samples": 12,
+      "pass_at_1": 1.0,
+      "pass_after_retry": 1.0,
+      "gbnf_forced_token_rate": 0.0199,
+      "forced_rate_source": "llama_cpp_gbnf",
+      "avg_latency_ms": 928.7,
+      "retry_count": 0,
+      "top_faults": {},
+      "misses": [],
+      "vram_delta_mb": 7996
+    },
+    "mesh_bevel_chamfer": {
+      "samples": 12,
+      "pass_at_1": 0.6667,
+      "pass_after_retry": 0.8333,
+      "gbnf_forced_token_rate": 0.0154,
+      "forced_rate_source": "llama_cpp_gbnf",
+      "avg_latency_ms": 3026.9,
+      "retry_count": 7,
+      "top_faults": {
+        "CONTRACT": 4
+      },
+      "misses": [
+        {
+          "id": "mesh_bevel_chamfer-04",
+          "fault": "CONTRACT:None is not of type 'string' @ $.parent",
+          "recovered": false,
+          "first_text": "{\"op\": \"mesh_bevel_chamfer\", \"model\": \"mantis\", \"bone\": \"boom\", \"width\": 16, \"height\": 16, \"depth\": 18, \"parent\": null, \"origin\": [0, 0, 0], \"chamfer_size\": 1.3, \"chamfer_steps\": 1, \"edges\": \"all\", \"pivot\": [0.5, 0.5, 0.5], \"rotation\": [0, ",
+          "fault_detail": "CONTRACT:None is not of type 'string' @ $.parent",
+          "payload": {
+            "op": "mesh_bevel_chamfer",
+            "model": "mantis",
+            "bone": "boom",
+            "width": 16,
+            "height": 16,
+            "depth": 18,
+            "parent": null,
+            "origin": [
+              0,
+              0,
+              0
+            ],
+            "chamfer_size": 1.3,
+            "chamfer_steps": 1,
+            "edges": "all",
+            "pivot": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "rotation": [
+              0,
+              0,
+              0
+            ],
+            "joint_limits": {},
+            "joint_tolerance": 0.5
+          },
+          "final_fault": "CONTRACT:-1 is not of type 'array' @ $.joint_limits.min",
+          "final_text": "{\"op\": \"mesh_bevel_chamfer\", \"model\": \"mantis\", \"bone\": \"boom\", \"width\": 16, \"height\": 16, \"depth\": 18, \"parent\": \"boom\", \"origin\": [0, 0, 0], \"chamfer_size\": 1.3, \"chamfer_steps\": 1, \"edges\": \"all\", \"pivot\": [0.5, 0.5, 0.5], \"rotation\": [0, 0, 0], \"joint_limits\": {\"min\": -1, \"max\": 1}, \"joint_tolerance\": 0.1}"
+        },
+        {
+          "id": "mesh_bevel_chamfer-05",
+          "fault": "CONTRACT:Additional properties are not allowed ('x', 'y', 'z' were unexpected) @ $.joint_limits",
+          "recovered": false,
+          "first_text": "{\"op\": \"mesh_bevel_chamfer\", \"model\": \"gargoyle\", \"bone\": \"horn\", \"width\": 13, \"height\": 16, \"depth\": 11, \"parent\": \"body\", \"origin\": [0, 0, 0], \"chamfer_size\": 0.6, \"chamfer_steps\": 2, \"edges\": \"all\", \"joint_limits\": {\"x\": [-180, 180], \"y\"",
+          "fault_detail": "CONTRACT:Additional properties are not allowed ('x', 'y', 'z' were unexpected) @ $.joint_limits",
+          "payload": {
+            "op": "mesh_bevel_chamfer",
+            "model": "gargoyle",
+            "bone": "horn",
+            "width": 13,
+            "height": 16,
+            "depth": 11,
+            "parent": "body",
+            "origin": [
+              0,
+              0,
+              0
+            ],
+            "chamfer_size": 0.6,
+            "chamfer_steps": 2,
+            "edges": "all",
+            "joint_limits": {
+              "x": [
+                -180,
+                180
+              ],
+              "y": [
+                -180,
+                180
+              ],
+              "z": [
+                -180,
+                180
+              ]
+            },
+            "joint_tolerance": 0.5
+          },
+          "final_fault": "CONTRACT:Additional properties are not allowed ('lower', 'upper' were unexpected) @ $.joint_limits",
+          "final_text": "{\"op\": \"mesh_bevel_chamfer\", \"model\": \"gargoyle\", \"bone\": \"horn\", \"width\": 13, \"height\": 16, \"depth\": 11, \"parent\": \"body\", \"origin\": [0, 0, 0], \"chamfer_size\": 0.6, \"chamfer_steps\": 2, \"edges\": \"all\", \"rotation\": [0, 0, 0], \"joint_limits\": {\"lower\": -180, \"upper\": 180}, \"joint_tolerance\": 0.5}"
+        },
+        {
+          "id": "mesh_bevel_chamfer-08",
+          "fault": "CONTRACT:-180 is not of type 'array' @ $.joint_limits.min",
+          "recovered": true,
+          "first_text": "{\"op\": \"mesh_bevel_chamfer\", \"model\": \"turret\", \"bone\": \"tentacle\", \"width\": 4, \"height\": 15, \"depth\": 17, \"parent\": \"turret\", \"origin\": [0, 0, 0], \"chamfer_size\": 1.2, \"chamfer_steps\": 2, \"edges\": \"all\", \"pivot\": [0, 0, 0], \"rotation\": [0,",
+          "fault_detail": "CONTRACT:-180 is not of type 'array' @ $.joint_limits.min",
+          "payload": {
+            "op": "mesh_bevel_chamfer",
+            "model": "turret",
+            "bone": "tentacle",
+            "width": 4,
+            "height": 15,
+            "depth": 17,
+            "parent": "turret",
+            "origin": [
+              0,
+              0,
+              0
+            ],
+            "chamfer_size": 1.2,
+            "chamfer_steps": 2,
+            "edges": "all",
+            "pivot": [
+              0,
+              0,
+              0
+            ],
+            "rotation": [
+              0,
+              0,
+              0
+            ],
+            "joint_limits": {
+              "min": -180,
+              "max": 180
+            },
+            "joint_tolerance": 0.5
+          }
+        },
+        {
+          "id": "mesh_bevel_chamfer-11",
+          "fault": "CONTRACT:None is not of type 'string' @ $.parent",
+          "recovered": true,
+          "first_text": "{\"op\": \"mesh_bevel_chamfer\", \"model\": \"kraken\", \"bone\": \"mast\", \"width\": 16, \"height\": 19, \"depth\": 10, \"parent\": null, \"origin\": [0, 0, 0], \"chamfer_size\": 1.3, \"chamfer_steps\": 3, \"edges\": \"all\", \"pivot\": [0.5, 0.5, 0.5], \"rotation\": [0, ",
+          "fault_detail": "CONTRACT:None is not of type 'string' @ $.parent",
+          "payload": {
+            "op": "mesh_bevel_chamfer",
+            "model": "kraken",
+            "bone": "mast",
+            "width": 16,
+            "height": 19,
+            "depth": 10,
+            "parent": null,
+            "origin": [
+              0,
+              0,
+              0
+            ],
+            "chamfer_size": 1.3,
+            "chamfer_steps": 3,
+            "edges": "all",
+            "pivot": [
+              0.5,
+              0.5,
+              0.5
+            ],
+            "rotation": [
+              0,
+              0,
+              0
+            ],
+            "joint_limits": {
+              "x": [
+                -180,
+                180
+              ],
+              "y": [
+                -90,
+                90
+              ],
+              "z": [
+                -180,
+                180
+              ]
+            },
+            "joint_tolerance": 0.5
+          }
+        }
+      ],
+      "vram_delta_mb": 7962
+    },
+    "mesh_extrude_taper": {
+      "samples": 12,
+      "pass_at_1": 0.8333,
+      "pass_after_retry": 0.8333,
+      "gbnf_forced_token_rate": 0.3323,
+      "forced_rate_source": "hf_estimate",
+      "avg_latency_ms": 2495.0,
+      "retry_count": 4,
+      "top_faults": {
+        "CONTRACT": 2
+      },
+      "misses": [
+        {
+          "id": "mesh_extrude_taper-01",
+          "fault": "CONTRACT:0.0 is not valid under any of the given schemas @ $.taper_curve",
+          "recovered": false,
+          "first_text": "{\"op\": \"mesh_extrude_taper\", \"model\": \"golem\", \"bone\": \"antenna\", \"length\": 23.3, \"start_size\": 3, \"axis\": \"-y\", \"segments\": 5, \"end_size\": 3, \"taper_curve\": 0.0, \"bend_deg\": 0.0, \"bend_axis\": \"y\", \"overlap\": 0.0, \"joint_limits\": {\"min\": -1",
+          "fault_detail": "CONTRACT:0.0 is not valid under any of the given schemas @ $.taper_curve",
+          "payload": {
+            "op": "mesh_extrude_taper",
+            "model": "golem",
+            "bone": "antenna",
+            "length": 23.3,
+            "start_size": 3,
+            "axis": "-y",
+            "segments": 5,
+            "end_size": 3,
+            "taper_curve": 0.0,
+            "bend_deg": 0.0,
+            "bend_axis": "y",
+            "overlap": 0.0,
+            "joint_limits": {
+              "min": -1.0,
+              "max": 1.0
+            },
+            "joint_tolerance": 0.1
+          },
+          "final_fault": "CONTRACT:0.0 is not valid under any of the given schemas @ $.taper_curve",
+          "final_text": "{\"op\": \"mesh_extrude_taper\", \"model\": \"golem\", \"bone\": \"antenna\", \"length\": 23.3, \"start_size\": 3, \"axis\": \"-y\", \"segments\": 5, \"end_size\": 3, \"taper_curve\": 0.0, \"bend_deg\": 0.0, \"bend_axis\": \"y\", \"overlap\": 0.0, \"joint_limits\": {\"min\": -1.0, \"max\": 1.0}, \"joint_tolerance\": 0.1}"
+        },
+        {
+          "id": "mesh_extrude_taper-04",
+          "fault": "CONTRACT:0.0 is not valid under any of the given schemas @ $.taper_curve",
+          "recovered": false,
+          "first_text": "{\"op\": \"mesh_extrude_taper\", \"model\": \"mantis\", \"bone\": \"boom\", \"length\": 14.2, \"start_size\": 3, \"axis\": \"-y\", \"segments\": 6, \"end_size\": 3, \"taper_curve\": 0.0, \"bend_deg\": 0.0, \"bend_axis\": \"y\", \"overlap\": 0.0, \"joint_limits\": {\"min\": -1.0",
+          "fault_detail": "CONTRACT:0.0 is not valid under any of the given schemas @ $.taper_curve",
+          "payload": {
+            "op": "mesh_extrude_taper",
+            "model": "mantis",
+            "bone": "boom",
+            "length": 14.2,
+            "start_size": 3,
+            "axis": "-y",
+            "segments": 6,
+            "end_size": 3,
+            "taper_curve": 0.0,
+            "bend_deg": 0.0,
+            "bend_axis": "y",
+            "overlap": 0.0,
+            "joint_limits": {
+              "min": -1.0,
+              "max": 1.0
+            },
+            "joint_tolerance": 0.1
+          },
+          "final_fault": "CONTRACT:-1 is not of type 'array' @ $.joint_limits.min",
+          "final_text": "{\"op\": \"mesh_extrude_taper\", \"model\": \"mantis\", \"bone\": \"boom\", \"length\": 14.2, \"start_size\": 3, \"axis\": \"-y\", \"segments\": 6, \"end_size\": 3, \"taper_curve\": 1, \"bend_deg\": 0, \"bend_axis\": \"y\", \"overlap\": 0, \"joint_limits\": {\"min\": -1, \"max\": 1}, \"joint_tolerance\": 1}\n<|im_end|>"
+        }
+      ],
+      "vram_delta_mb": 7992
+    }
+  },
+  "legs": [
+    {
+      "leg": "text:8080",
+      "port": 8080,
+      "gguf": "C:\\Users\\Nkara\\models\\moe-lab\\quants\\DeepSeek-Coder-V2-Lite-Instruct-forge-v1-mixed-IQ3_M.gguf",
+      "mmproj": null,
+      "vram_baseline_mb": 2698,
+      "pid": 22840,
+      "vram_loaded_mb": 10100,
+      "branches": [
+        "mesh_mirror",
+        "compile_geo_archetype",
+        "compile_geo",
+        "compile_geo_part",
+        "paint_pbr",
+        "anim_controller_graph",
+        "anim_procedural_cycle",
+        "anim_keyframe_track",
+        "mesh_auto_uv",
+        "mesh_bevel_chamfer",
+        "mesh_extrude_taper"
+      ],
+      "pid_exited": true,
+      "vram_after_teardown_mb": 2649,
+      "vram_delta_after_teardown_mb": -49,
+      "ok": true
+    }
+  ],
+  "frontier_reference": {
+    "antigravity": {
+      "mesh_bevel_chamfer": {
+        "samples": 7,
+        "pass_rate": 1.0,
+        "avg_latency_ms": 27.0
+      },
+      "mesh_extrude_taper": {
+        "samples": 5,
+        "pass_rate": 1.0,
+        "avg_latency_ms": 28.0
+      },
+      "mesh_mirror": {
+        "samples": 2,
+        "pass_rate": 1.0,
+        "avg_latency_ms": 39.5
+      },
+      "mesh_auto_uv": {
+        "samples": 2,
+        "pass_rate": 1.0,
+        "avg_latency_ms": 23.5
+      },
+      "anim_procedural_cycle": {
+        "samples": 6,
+        "pass_rate": 1.0,
+        "avg_latency_ms": 28.7
+      },
+      "anim_controller_graph": {
+        "samples": 2,
+        "pass_rate": 1.0,
+        "avg_latency_ms": 38.5
+      },
+      "paint_pbr": {
+        "samples": 2,
+        "pass_rate": 1.0,
+        "avg_latency_ms": 164.0
+      },
+      "compile_geo_archetype": {
+        "samples": 1,
+        "pass_rate": 1.0,
+        "avg_latency_ms": 47.0
+      },
+      "compile_geo_part": {
+        "samples": 6,
+        "pass_rate": 1.0,
+        "avg_latency_ms": 31.5
+      },
+      "anim_keyframe_track": {
+        "samples": 3,
+        "pass_rate": 1.0,
+        "avg_latency_ms": 41.7
+      }
+    }
+  },
+  "vision_grammar": null,
+  "decoding": "greedy; Pass@1 on the unconstrained completion; forced-token rate = grammar interventions of a real llama.cpp GBNF run (text branches); render_rig_views is constrained to the closed defect-code enum (--vision-grammar on); its forced-token rate is not measured (not_applicable)",
+  "model": "deepseek-coder-v2-lite-forge-v1",
+  "isolated_db": "C:\\Users\\Nkara\\ai-local-model-moe-research-and-tool-repo\\benchmarks\\gauntlet_telemetry.sqlite"
+}
